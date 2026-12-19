@@ -1,0 +1,13 @@
+# Multica Office games
+
+Minigames for [Multica Office](https://github.com/mulerrr/multica-office). Each folder is one game.
+The office downloads a game as one HTML file and plays it shut off from the office and the internet.
+
+- `npm install` once.
+- `npm run dev`, then open `http://localhost:5173/<game>/index.html`: the game by itself, with a pretend opponent.
+- `npm run build -- <game>`: makes `<game>/dist/<game>.html` and prints its size and checksum.
+- To play a build in the office, put `GAMES_DIR=../multica-office-games` in the office's `.env`, restart it, and reopen the game after each build.
+
+`shared/office.js` is how a game talks to the office: who you play against, the save, the result and leaving.
+Everything a game needs must be imported, so it ends up in the one file; it cannot load anything else.
+`test-game` is not a game: it tries every message and checks that the rest is shut off.
