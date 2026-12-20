@@ -42,12 +42,13 @@ export function makeViews(camera) {
   }
 
   return {
-    // want: 'top' | 'player' | 'watch'; c: the cue ball; seat: { c, dx, dz }, the shot to watch, a new
-    // one for each shot. Returns true while the camera moves by itself.
+    // want: 'top' | 'player' | 'watch'; c: the cue ball; seat: where to watch a shot from,
+    // { c, dx, dz } for behind it or { eye, at }, a new one for each shot. Returns true while the camera moves by itself.
     update(dt, want, { c, dx, dz, lift, seat }) {
       const w = innerWidth, h = innerHeight;
       if (want === 'top') top(w, h);
       else if (want === 'player') player(c, dx, dz, lift, w / h);
+      else if (seat.eye) look(...seat.eye, ...seat.at, w < h ? 72 : 50);
       else watch(seat.c, seat.dx, seat.dz, w / h);
       if (last !== null && (want !== last || (want === 'watch' && seat !== lastSeat))) {
         from.p.copy(camera.position);

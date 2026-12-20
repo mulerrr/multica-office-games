@@ -1,7 +1,7 @@
 # Billiards: design
 
 8-ball against one of your agents or a coworker, in 3D, in the office's own look. Approved by the owner.
-Steps 1 to 3 of the order of work are built, and the start and end screens of step 4.
+All four steps of the order of work are built.
 
 ![Player view](player-view.webp)
 ![Top view](top-view.webp)
@@ -26,7 +26,7 @@ It is one 3D scene with two cameras, so both views play the same and look the sa
 - A **Player / Top** switch at the bottom left, also `V`. It works at any time, keeps the aim, and
   glides between the two. The game remembers the last one used.
 - **Player view:** after the hit the camera stays back and lifts a little, so you see where the balls
-  go. On the opponent's turn it watches from your end of the table.
+  go. On the opponent's turn it watches from across the table, so you see them and all the balls.
 - Placing the cue ball and choosing the pocket for the 8 always show the top view, then glide back.
 - **Top view:** the table lies across a wide window and stands upright on a narrow one or a phone.
 
@@ -56,13 +56,15 @@ The usual 8-ball, kept simple:
 - You break the first match; after that the loser does.
 
 ## The agents
-- Your **opponent** is the agent you picked, with their own face and clothes. They stand by the table
-  with a cue, and lean in and shoot on their turn.
-- Up to four **others from your office** watch. They clap at a good pot, hold their heads at a near
-  miss and cheer at the end. They are only scenery in the game; their work in Multica is untouched.
+- Your **opponent** is the agent you picked, with their own face and clothes. They wait by the table
+  with a cue, walk to the ball on their turn, lean in and shoot. Between two people they only watch.
+- Up to four **others from your office** watch. They clap when a ball goes in, hold their heads at a
+  foul or a near miss and cheer at the end. They are only scenery in the game; their work in Multica is untouched.
 - For this the office must also send which character each one is. `start` gets
   `opponent.character` and `watchers: ['07_skater_tee', …]`: looks only, no names. Without them the
-  game picks some itself. This is a small addition to the office's `game-addons` branch.
+  game picks some itself; with an empty list nobody watches.
+- From the top view they would only cover the table, so they are hidden there; also whoever stands right in
+  front of the camera. They stand still except for a glance now and then, so little is drawn.
 
 ## How the opponent plays
 It tries possible shots in the same physics the game uses, scores them (pots, fouls, where the cue ball
@@ -97,7 +99,7 @@ The drawn balls turn from the same numbers, and tip over the edge when they drop
 - The office stops drawing while you play, so the game has the graphics card to itself.
 - Nothing moving: it draws only when something changes. People and lamps are cheap low-poly models.
 - It lowers sharpness and shadows by itself when a PC cannot keep up.
-- One file of about 4 MB. Most of it is the office's people; only the furniture used is included.
+- One file of about 3.4 MB. Most of it is the office's people; only the furniture used is included.
 
 ## Files
 | File | Holds |
@@ -107,6 +109,7 @@ The drawn balls turn from the same numbers, and tip over the edge when they drop
 | `opponent.js`, `thinker.js` | choosing a shot; the worker it runs in |
 | `howto.js` | the pictures and words of "How to play" |
 | `table.js`, `balls.js`, `people.js`, `room.js` | the 3D scene |
+| `stand.js` | where the opponent stands for a shot and waits, and the way around the table; no three.js |
 | `aim.js` | the cue, the aiming lines, the rings around pockets |
 | `views.js` | the two cameras and the glide |
 | `controls.js` | mouse, touch and keys |

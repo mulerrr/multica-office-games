@@ -3,15 +3,10 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import url from './assets/room.glb?url';
+import { bytesOf } from './bytes.js';
 import { COLORS, FLOOR, mesh } from './table.js';
 
 const PI = Math.PI, X = 3.9, Z = 3.5, H = 4.2;
-
-// In the built game the model is inside the page as a data: address, so nothing is loaded.
-async function bytesOf(address) {
-  if (!address.startsWith('data:')) return (await fetch(address)).arrayBuffer();
-  return Uint8Array.from(atob(address.slice(address.indexOf(',') + 1)), (c) => c.charCodeAt(0)).buffer;
-}
 
 function planks() {
   const c = document.createElement('canvas');

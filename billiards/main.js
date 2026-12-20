@@ -9,6 +9,7 @@ import { afterShot, cleared, newMatch, targets } from './rules.js';
 import { makeTable } from './table.js';
 import { makeRoom } from './room.js';
 import { makeBalls } from './balls.js';
+import { loadPeople } from './people.js';
 import { liftOf, makeAim } from './aim.js';
 import { makeViews } from './views.js';
 import { connectControls } from './controls.js';
@@ -25,7 +26,7 @@ const powerOf = (speed) => Math.max(0, Math.min(1, (speed - 0.25) / (P.MAX_SPEED
 const ease = (t) => { const k = Math.max(0, Math.min(1, t)); return k * k * (3 - 2 * k); };
 const office = connect(start);
 
-async function start({ opponent, save }) {
+async function start({ opponent, watchers, save }) {
   const canvas = document.getElementById('table');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -37,6 +38,10 @@ async function start({ opponent, save }) {
   const lamps = await makeRoom(renderer, scene);
   scene.add(makeTable());
   const balls = makeBalls(scene), aimer = makeAim(scene), views = makeViews(camera);
+  const people = await loadPeople(scene);
+  const known = (id) => people.names.includes(id), someone = [...people.names].sort(() => Math.random() - 0.5);
+  const rival = known(opponent.character) ? opponent.character : someone[0];
+  people.cast(rival, [...new Set(watchers?.filter(known) ?? someone)].filter((id) => id !== rival)); // an older office names nobody
 
   const old = save?.v === SAVE ? save : {};
   let view = old.view === 'top' ? 'top' : 'player', muted = !!old.muted, kept = old.game ?? null;
@@ -54,6 +59,7 @@ async function start({ opponent, save }) {
   let from = { x: 0, z: 0 }; // where the cue ball was hit, for the camera
   let asked = 0, plan = null, waited = 0, wait = 0, turnedFrom = 0; // the agent's shot
   let seat = { c: { x: -P.SPOT, z: 0 }, dx: 1, dz: 0 }; // the shot to watch, for the camera
+  let rolled = 0, near = false; // seconds the balls roll; did one almost go in?
   let dirty = true, gliding = false, owed = 0;
 
   const cue = () => world.balls[0];
@@ -130,6 +136,7 @@ async function start({ opponent, save }) {
   function begin(breaker) {
     match = newMatch(breaker); called = null; spot = null; told = null; angle = 0;
     world = P.makeWorld(P.rack());
+    people.playing(against === 'agent');
     balls.reset(world); hud.end(null); hud.news('');
     hud.players(names, against === 'agent');
     seat = { c: { x: cue().x, z: cue().z }, dx: 1, dz: 0 };
@@ -140,6 +147,7 @@ async function start({ opponent, save }) {
     match = game.match; called = game.called; spot = null; told = null; playing = true;
     against = game.against ?? 'agent'; level = game.level ?? 'normal';
     names = against === 'two' ? game.names ?? ['Player 1', 'Player 2'] : ['You', opponent.name];
+    people.playing(against === 'agent');
     world = P.makeWorld(Array.from({ length: 16 }, (_, n) => ({ ...P.makeBall(n, ...(on.get(n) ?? [0, 0])), on: on.has(n) })));
     balls.reset(world); hud.end(null); hud.news('');
     hud.players(names, against === 'agent');
@@ -154,6 +162,7 @@ async function start({ opponent, save }) {
     hud.power(0); hud.spin(0, 0); hud.closePad();
     hud.theirs(!mine());
     hud.news(match.turn === match.last?.by ? newsOf(match, names) : ''); // when the turn changes, the banner says it
+    if (mine()) people.rest(cue().on ? cue() : { x: -P.SPOT, z: 0 });
     if (!mine()) {
       mode = 'think';
       ask();
@@ -197,15 +206,23 @@ async function start({ opponent, save }) {
     called = plan.called;
     if (called !== null) hud.news(`${names[1]} plays the 8 into the marked pocket.`);
     spin = { side: plan.side, top: plan.top }; hud.spin(spin.side, spin.top);
+    if (looking() !== 'top') angle = plan.angle - 0.04; // they already stand behind the ball
     plan.power = powerOf(plan.speed); plan.turn = turned(plan.angle - angle);
     turnedFrom = angle; waited = 0; mode = 'lean';
-    seat = { c: { x: cue().x, z: cue().z }, dx: Math.cos(plan.angle), dz: Math.sin(plan.angle) };
   }
-  // Wait, turn to the shot, look, pull back, let go.
+  // Walk to the shot. It is watched from across the table, so you see them and all the balls.
+  function walk() {
+    const c = plan.spot ?? { x: cue().x, z: cue().z }, at = people.go(c, Math.cos(plan.angle), Math.sin(plan.angle));
+    const side = Math.abs(at.z) > 0.6 ? -Math.sign(at.z) : c.z > 0 ? -1 : 1, far = innerWidth < innerHeight ? 2.5 : 2.05;
+    seat = { eye: [-at.x * 0.15, 0.46 * far, side * far], at: [at.x * 0.28, 0.02, -side * 0.15] };
+    plan.walking = true; dirty = true;
+  }
+  // Walk, wait, turn to the shot, look, pull back, let go.
   function agent(dt) {
     waited += dt;
     if (mode === 'think') {
-      if (!plan || waited < wait) return;
+      if (plan && !plan.walking) walk();
+      if (!plan || waited < wait || !people.ready()) return;
       lean();
     }
     const turning = 0.7 + Math.abs(plan.turn) * 0.25;
@@ -229,13 +246,29 @@ async function start({ opponent, save }) {
   function finish() {
     match = afterShot(match, before, P.shotOf(world.events), called);
     called = null; spot = null;
+    applaud();
     if (match.last.eight === 'respot') { P.putOnSpot(world, 8); balls.place(world); }
     if (match.winner === null) { next(); return; }
     mode = 'over';
     hud.news(''); hud.theirs(false);
+    if (mine()) seat = { eye: [-1.25, 0.72, 0], at: [1.9, 0.12, 0.1] }; // up from the table, to the people who cheer
     if (against === 'agent') office.result(match.winner === 0);
     hud.end(endOf(match, names));
     show(); keep();
+  }
+
+  // What the people make of a shot, once it is over. A ball going in they see at once.
+  function applaud() {
+    const { foul } = match.last, agentPlays = against === 'agent';
+    if (match.winner !== null) {
+      people.react('cheer', agentPlays && match.winner === 0 ? 'sad' : 'cheer');
+      sounds.clap(people.watching(), 4);
+    } else if ((foul && foul !== 'potted-cue') || (near && !match.last.potted.length)) people.react('oh');
+  }
+  function dropped(ball) {
+    if (ball === 0) { people.react('oh'); return; }
+    people.react('clap', !mine() ? null : against === 'agent' ? 'tap' : 'clap');
+    sounds.clap(people.watching(), 1.7);
   }
 
   // ---- what the mouse means
@@ -328,7 +361,7 @@ async function start({ opponent, save }) {
   let then = performance.now(), busy = false;
   function frame(now) {
     requestAnimationFrame(frame);
-    const passed = now - then, dt = Math.min(0.05, passed / 1000);
+    const passed = now - then, dt = Math.max(0, Math.min(0.05, passed / 1000)); // the first frame can be dated before the start
     then = now;
     if (busy && passed < 250) pace(passed);
     controls.tick(dt);
@@ -343,31 +376,40 @@ async function start({ opponent, save }) {
         P.strike(world, { dx, dz, speed, ...spin });
         sounds.cue(speed);
         power = 0; hud.power(0);
-        mode = 'roll'; owed = 0;
+        mode = 'roll'; owed = 0; rolled = 0; near = false;
       }
     }
     if (!paused && mode === 'roll') {
       const heard = world.events.length;
       for (owed += dt; owed >= P.STEP && !P.still(world); owed -= P.STEP) { P.step(world); balls.roll(world, P.STEP); }
       for (const e of world.events.slice(heard)) {
-        if (e.type === 'pot') balls.drop(e);
+        if (e.type === 'pot') { balls.drop(e); dropped(e.ball); }
+        if (e.type === 'cushion' && e.ball && before.length < 16) { // in the jaws of a pocket, but not in
+          const b = world.balls[e.ball], p = P.POCKETS[P.nearestPocket(b.x, b.z)];
+          near ||= Math.hypot(b.x - p.x, b.z - p.z) < 0.12;
+        }
         sounds[e.type](e.speed);
       }
       balls.place(world);
+      rolled += dt;
+      if (rolled > 0.5) people.lower();
       dirty = true;
     }
     if (balls.fall(dt)) dirty = true;
     else if (!paused && mode === 'roll' && P.still(world)) finish();
 
+    const c = cue(), want = looking();
+    if (people.update(dt, { look: c.on ? c : { x: 0, z: 0 }, eye: camera.position, away: want === 'top' })) dirty = true;
     busy = dirty || gliding;
     if (!busy) return;
     dirty = false;
-    const c = cue(), [dx, dz] = dir(), aiming = mode === 'aim' || mode === 'lean' || mode === 'hit', want = looking();
+    const [dx, dz] = dir(), aiming = mode === 'aim' || mode === 'lean' || mode === 'hit';
     if (aiming) {
       from = { x: c.x, z: c.z };
       // seen along the cue a short pull is plenty; a long one would leave the picture
       const back = (0.02 + power * (want === 'player' ? 0.07 : 0.22)) * (mode === 'hit' ? Math.max(0, 1 - (swing / SWING) ** 2) : 1);
       aimer.show(world, c, dx, dz, { back, ...spin, reach: !mine() ? null : REACH[against === 'two' ? 'normal' : level], width: want === 'top' ? 0.006 : 0.009 });
+      if (!mine() && want !== 'top') { people.aim(aimer.cue); aimer.cue.visible = false; } // it is in their hands
     } else aimer.hide();
     aimer.pockets(mode === 'call' ? hover ?? 'all' : called);
     aimer.hand(mode === 'place' ? c : null, mode === 'place' && P.isFree(world, c.x, c.z));
@@ -384,7 +426,7 @@ async function start({ opponent, save }) {
   // for the browser checks, not in the built game
   if (import.meta.env.DEV) {
     window.game = {
-      camera, load(game) { resume(game); proceed(); },
+      camera, people, load(game) { resume(game); proceed(); },
       state: () => ({ paused, against, names, spin, plan, blur, mode, view, angle, power, match, called, gliding, level, busy, balls: world.balls.map((b) => ({ ...b })), draws: renderer.info.render.calls, triangles: renderer.info.render.triangles }),
       aim(a) { angle = a; dirty = true; },
     };

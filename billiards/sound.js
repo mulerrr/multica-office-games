@@ -36,9 +36,34 @@ function knock({ tone, decay, volume, hiss }) {
   s.stop(t + decay);
 }
 
+// People clapping: n of them, for a while.
+function clap(n, seconds) {
+  if (!ctx || muted || ctx.state !== 'running' || !n) return;
+  knock({ tone: 900, decay: 0.03, volume: 0.011, hiss: 0.1 }); // makes the noise
+  const out = ctx.createGain(), band = ctx.createBiquadFilter();
+  band.type = 'bandpass'; band.Q.value = 0.9; band.frequency.value = 1500;
+  out.gain.value = 0.22;
+  band.connect(out).connect(ctx.destination);
+  for (let p = 0; p < n; p++) {
+    const pace = 0.2 + Math.random() * 0.06, start = 0.1 + Math.random() * 0.25;
+    for (let t = start; t < seconds; t += pace * (0.92 + Math.random() * 0.16)) {
+      const s = ctx.createBufferSource(), g = ctx.createGain(), at = ctx.currentTime + t;
+      s.buffer = noise;
+      s.playbackRate.value = 0.8 + p * 0.12 + Math.random() * 0.1;
+      g.gain.setValueAtTime(0.0001, at);
+      g.gain.exponentialRampToValueAtTime(1 - (0.7 * t) / seconds, at + 0.002);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + 0.05);
+      s.connect(g).connect(band);
+      s.start(at, Math.random() * 0.15);
+      s.stop(at + 0.06);
+    }
+  }
+}
+
 const vary = () => 0.94 + Math.random() * 0.12;
 // v: how hard, in metres a second
 export const sounds = {
+  clap,
   cue: (v) => knock({ tone: 520 * vary(), decay: 0.07, volume: 0.12 + v * 0.04, hiss: 0.8 }),
   hit: (v) => knock({ tone: 1900 * vary(), decay: 0.045, volume: Math.min(0.4, v * 0.1), hiss: 0.3 }),
   cushion: (v) => knock({ tone: 130 * vary(), decay: 0.11, volume: Math.min(0.4, v * 0.09), hiss: 0.6 }),

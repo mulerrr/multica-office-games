@@ -6,7 +6,7 @@ import { COLORS, mesh, RAIL } from './table.js';
 const LENGTH = 1.45, UP = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3();
 export const FLAT = 0.07; // how steep the cue always is
 
-function makeCue(scene) {
+export function makeCue(scene) {
   const cue = new THREE.Group(); // lies along -y from its tip
   const std = (color, roughness, more) => new THREE.MeshStandardMaterial({ color, roughness, ...more });
   const brass = std(COLORS.brass, 0.28, { metalness: 0.85 });
@@ -64,6 +64,7 @@ export function makeAim(scene) {
   };
 
   return {
+    cue,
     hide() { for (const o of [cue, ghost, ...lines]) o.visible = false; },
     // back: from the tip to the ball; reach: how long the lines after the touch may be, null for no lines
     show(world, c, dx, dz, { back, side, top, reach, width }) {
