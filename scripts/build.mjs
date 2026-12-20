@@ -29,6 +29,11 @@ for (const o of [...scripts, ...styles]) {
 const left = output.filter((o) => o.fileName !== 'index.html' && !scripts.includes(o) && !styles.includes(o));
 if (left.length) throw new Error(`Not in the file: ${left.map((o) => o.fileName).join(', ')}`);
 
+// What is inside from others, with the licences they ask to keep with it.
+const { dependencies } = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+const notices = Object.keys(dependencies).map((name) => `${name}\n\n${fs.readFileSync(path.join(root, 'node_modules', name, 'LICENSE'), 'utf8').replace(/\r/g, '').replace(/--+/g, '-').trim()}`);
+page = page.replace('</body>', () => `<!--\nThis file contains:\n\n${notices.join('\n\n')}\n-->\n</body>`);
+
 const file = path.join(root, id, 'dist', `${id}.html`);
 fs.mkdirSync(path.dirname(file), { recursive: true });
 fs.writeFileSync(file, page);
