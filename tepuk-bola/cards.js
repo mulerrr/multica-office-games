@@ -44,6 +44,8 @@ export function dress(stage) {
     const foot = new THREE.Mesh(new THREE.CircleGeometry(CARD.r, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: SHIRTS[side], transparent: true, opacity: 0.45, depthWrite: false }));
     foot.position.y = 0.0012;
     g.add(shirt, foot); g.userData.shirt = shirt;
+    g.userData.seen = 1; g.userData.paints = []; // its own paint, so it alone can be seen through
+    shirt.traverse((o) => { if (o.isMesh) { o.material = o.material.clone(); g.userData.paints.push({ paint: o.material, clear: o.material.transparent }); } });
     board.add(g); cards.set(id, g); yaws.set(id, side ? Math.PI : 0);
   }
   const ball = new THREE.Mesh(new THREE.SphereGeometry(BALL.r, 28, 18), new THREE.MeshStandardMaterial({ map: leather(), roughness: 0.5 }));
@@ -57,7 +59,7 @@ export function dress(stage) {
     r.position.y = 0.0016; r.visible = false; board.add(r);
     return r;
   })();
-  let ringed = null, kicked = null, since = 9;
+  let ringed = null, kickerSeen = 1, kicked = null, since = 9;
   const shaken = new Map(); // card: how hard it was hit, dying out
   const axis = new THREE.Vector3(), spin = new THREE.Quaternion();
 
@@ -75,6 +77,18 @@ export function dress(stage) {
         if (d.id) {
           m.position.set(x, 0, z);
           const shirt = m.userData.shirt, to = turned(yaws.get(d.id) - shirt.rotation.y);
+          // one sees the ball through one's own kicker
+          const want = d.id === ringed ? kickerSeen : 1;
+          if (m.userData.seen !== want) {
+            const seen = m.userData.seen + (want - m.userData.seen) * (1 - Math.exp(-14 * dt));
+            m.userData.seen = Math.abs(seen - want) < 0.01 ? want : seen;
+            for (const { paint, clear } of m.userData.paints) {
+              paint.opacity = m.userData.seen;
+              const through = clear || m.userData.seen < 1;
+              if (paint.transparent !== through) { paint.transparent = through; paint.needsUpdate = true; }
+            }
+            moving = true;
+          }
           // the kicker throws itself at the ball; a card that is hit trembles
           const jump = d.id === kicked && since < 0.35 ? Math.sin((since / 0.35) * Math.PI) : 0, shake = (shaken.get(d.id) ?? 0) * Math.exp(-6 * dt);
           shaken.set(d.id, shake < 0.01 ? 0 : shake);
@@ -97,7 +111,8 @@ export function dress(stage) {
     },
     // whoever is asked, it is the kicker that turns
     face(id, dx, dz) { if (ringed !== null) yaws.set(ringed, Math.atan2(-dz, dx)); },
-    mark(world, match, mine) {
+    mark(world, match, mine, held) {
+      kickerSeen = held ? 0.35 : mine ? 0.6 : 1;
       if (world.by) { ringed = null; return; } // the ball is on its way
       ringed = match.winner === null ? match.kicker : null;
       if (mine || world.time === 0) for (const id of cards.keys()) if (id !== ringed) yaws.set(id, sideOf(id) ? Math.PI : 0);
