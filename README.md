@@ -10,6 +10,9 @@ The office downloads a game as one HTML file and plays it shut off from the offi
 
 `shared/office.js` is how a game talks to the office: who you play against, the save, the result and leaving.
 Everything a game needs must be imported, so it ends up in the one file; it cannot load anything else.
+`shared/` also holds what games on a small table have in common: `match.js` (turns, pulling back to shoot, the
+agent, the save), `stage.js` (room, people, cameras), `hud.js`, `aimer.js` and `discs.js` (the physics).
+Karambol and Tepuk Bola use them, with the room, people, sounds and styles of billiards.
 `test-game` is not a game: it tries every message and checks that the rest is shut off.
 
 ## Releasing
