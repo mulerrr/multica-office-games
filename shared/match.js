@@ -8,9 +8,13 @@
 //   lay(world, match, shot)             the agent's shot, before it is played
 //   tick(world), done(world), walls, full: metres of a full pull, reach: { easy, normal, hard }
 //   dress(stage) -> { place(world, dt, rolling) -> still moving, face(id, dx, dz), mark(world, match, mine, held), event(e) }
+// and, for a game that is not only flat discs:
+//   still(world), step: seconds a tick; aimer(board): instead of the shared one; aim(world, match, dx, dz): while pulling
+//   kinds: [{ id, name }] of shots to choose from, then shot(match, disc, dx, dz, power, kind) gets the one chosen
+//   rules: a number, higher when matches and lessons from before no longer fit
 //   shows(match), news(match, names), end(match, names), what(match, world) -> people's reaction or null
 import { connect } from './office.js';
-import { still, STEP } from './discs.js';
+import * as flat from './discs.js';
 import { makeAimer } from './aimer.js';
 import { makeHud, turnOf } from './hud.js';
 import { makeStage } from './stage.js';
@@ -21,26 +25,29 @@ const LEAST = 0.06; // a pull shorter than this is no shot
 const ease = (t) => { const k = Math.max(0, Math.min(1, t)); return k * k * (3 - 2 * k); };
 
 export function play(game) {
+  const still = game.still ?? flat.still, STEP = game.step ?? flat.STEP, rules = game.rules ?? 1;
   const office = connect(start);
 
   async function start({ opponent, watchers, save }) {
     const stage = await makeStage({ ...game.stage, opponent, watchers }), { canvas, people } = stage;
-    const pieces = game.dress(stage), aimer = makeAimer(stage.board, game.width);
+    const pieces = game.dress(stage), aimer = game.aimer?.(stage.board) ?? makeAimer(stage.board, game.width);
     const old = save?.v === SAVE ? save : {};
-    let view = old.view === 'top' ? 'top' : 'table', muted = !!old.muted, kept = old.game ?? null;
-    let seen = !!old.seen, last = { against: 'agent', level: 'normal', names: ['Player 1', 'Player 2'], ...old.last };
+    let view = old.view === 'top' ? 'top' : 'table', muted = !!old.muted, fits = (old.rules ?? 1) === rules, kept = fits ? old.game ?? null : null;
+    let seen = !!old.seen && fits, last = { against: 'agent', level: 'normal', names: ['Player 1', 'Player 2'], ...old.last };
     let { against, level } = last, names = [];
     let world, match, playing = false, paused = true, told = null; // told: whose turn the last banner said
     let mode = 'aim'; // aim, roll, over; the agent: think, lean
+    let kind = game.kinds?.[0].id;
     let held = null, sliding = false, pull = null; // the disc being pulled; { dx, dz, power }
     let asked = 0, plan = null, waited = 0, wait = 0, owed = 0;
 
     const mine = () => against === 'two' || match.turn === 0;
     const seatOf = () => (against === 'two' ? match.turn : 0);
     const hud = makeHud({
-      title: game.title, steps: game.steps(), agent: opponent,
+      title: game.title, steps: game.steps(), agent: opponent, kinds: game.kinds,
       on: {
         view: look, menu,
+        kind(k) { pick(k); canvas.focus(); },
         again() { playing = true; begin(1 - match.starter); canvas.focus(); },
         help() { pause(); hud.help(proceed); },
         proceed() { learn(proceed); },
@@ -59,6 +66,7 @@ export function play(game) {
     });
 
     function look(v) { view = v; hud.view(v); letGo(); keep(); stage.redraw(); canvas.focus(); }
+    function pick(k) { if (mode !== 'aim' || paused) return; kind = k; hud.kind(k, true); if (pull && held) pull = { ...pull, shot: game.shot(match, held, pull.dx, pull.dz, pull.power, k) }; stage.redraw(); }
     function pause() { paused = true; letGo(); hud.banner(0, ''); }
     function proceed() { paused = false; told = null; hud.closeSheets(); announce(); stage.redraw(); canvas.focus(); }
     function menu() {
@@ -79,7 +87,7 @@ export function play(game) {
     function keep() {
       if (match.winner !== null || !playing) kept = null;
       else if (mode === 'aim' || mode === 'think') kept = { match, against, level, names, discs: world.discs.map((d) => [d.x, d.z, d.on ? 1 : 0]) };
-      office.save({ v: SAVE, view, muted, seen, last, game: kept });
+      office.save({ v: SAVE, rules, view, muted, seen, last, game: kept });
     }
 
     function begin(starter) {
@@ -103,6 +111,7 @@ export function play(game) {
       game.ready(world, match);
       mode = mine() ? 'aim' : 'think';
       hud.news(match.turn === match.last?.by ? game.news(match, names) : ''); // when the turn changes, the banner says it
+      hud.kind(kind, mode === 'aim');
       if (mode === 'think') ask();
       show(); keep(); announce(); stage.redraw();
     }
@@ -133,12 +142,14 @@ export function play(game) {
         game.lay(world, match, plan.shot);
         plan.way = game.way(match, plan.shot);
         mode = 'lean'; waited = 0;
+        hud.kind(plan.shot.kind, false);
         people.react('none', 'flick');
       }
       const { id, dx, dz, power } = plan.way;
-      pull = { dx, dz, power: power * ease((waited - 0.35) / 0.6) };
+      pull = { dx, dz, power: power * ease((waited - 0.35) / 0.6), shot: plan.shot };
       held = world.discs.find((d) => d.id === id);
       pieces.face(id, dx, dz);
+      game.aim?.(world, match, dx, dz);
       stage.redraw();
       if (waited > 1.15) shoot(plan.shot);
     }
@@ -147,11 +158,13 @@ export function play(game) {
     function shoot(shot) {
       const { id, dx, dz, power } = game.way(match, shot);
       letGo();
+      hud.kind(shot.kind, false);
       hud.banner(0, '');
       pieces.face(id, dx, dz);
       game.start(world, match, shot);
       sounds.cue(power * 3);
       mode = 'roll'; owed = 0;
+      for (const e of world.events) pieces.event(e);
       pieces.mark(world, match, false, null);
       stage.redraw();
     }
@@ -206,14 +219,15 @@ export function play(game) {
       if (sliding) game.slide(world, match, p);
       else {
         const x = held.x - p.x, z = held.z - p.z, far = Math.hypot(x, z), power = Math.min(1, Math.max(0, far - held.r) / game.full);
-        pull = power > LEAST ? { ...game.way(match, game.shot(match, held, x / far, z / far, power)), power } : null;
-        if (pull) pieces.face(held.id, pull.dx, pull.dz);
+        const shot = game.shot(match, held, x / far, z / far, power, kind);
+        pull = power > LEAST ? { ...game.way(match, shot), power, shot } : null;
+        if (pull) { pieces.face(held.id, pull.dx, pull.dz); game.aim?.(world, match, pull.dx, pull.dz); }
       }
       stage.redraw();
     });
     canvas.addEventListener('pointerup', () => {
       if (mode !== 'aim') return;
-      if (held && pull) { shoot(game.shot(match, held, pull.dx, pull.dz, pull.power)); return; }
+      if (held && pull) { shoot(game.shot(match, held, pull.dx, pull.dz, pull.power, kind)); return; }
       if (!held && !sliding) return;
       letGo(); show(); keep(); stage.redraw();
     });
@@ -224,6 +238,8 @@ export function play(game) {
     addEventListener('keydown', (e) => {
       if (paused || e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.key.toLowerCase() === 'v' && !e.repeat) look(view === 'top' ? 'table' : 'top');
+      const k = game.kinds?.[Number(e.key) - 1];
+      if (k) pick(k.id);
       const side = (e.key === 'ArrowRight') - (e.key === 'ArrowLeft');
       if (side && game.nudge && free() && !held) { e.preventDefault(); game.nudge(world, match, side * (e.shiftKey ? 0.001 : 0.006)); stage.redraw(); }
     });
@@ -240,7 +256,7 @@ export function play(game) {
         if (mode === 'roll') roll(dt);
       }
       if (pieces.place(world, dt, mode === 'roll' || mode === 'settle' || held !== null || sliding)) stage.redraw();
-      if (pull && held) aimer.show(world, held, pull.dx, pull.dz, pull.power, { walls: game.walls, full: game.full, reach: mode === 'lean' ? 0 : game.reach[against === 'two' ? 'normal' : level] });
+      if (pull && held) aimer.show(world, held, pull.dx, pull.dz, pull.power, { shot: pull.shot, walls: game.walls, full: game.full, reach: mode === 'lean' ? 0 : game.reach[against === 'two' ? 'normal' : level] });
       else aimer.hide();
       return { view: view === 'top' || mine() || mode === 'over' ? view : 'watch', player: seatOf(), look: game.look(world) };
     });

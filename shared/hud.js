@@ -4,7 +4,7 @@ import '@fontsource/lilita-one/latin-400.css';
 import '../billiards/style.css';
 import './hud.css';
 
-const PAGE = (title) => `
+const PAGE = (title, kinds) => `
   <header><div class="who wood" id="who0"></div><p class="turn wood" id="turn" role="status"></p><div class="who right wood" id="who1"></div></header>
   <p class="news" id="news" role="status"></p>
   <footer>
@@ -12,6 +12,7 @@ const PAGE = (title) => `
     <button class="small wood" id="menu">Menu</button>
     <button class="small wood" id="help" aria-label="How to play" title="How to play">?</button>
     <button class="small wood" id="mute"></button>
+    ${kinds ? `<div class="views kinds wood" id="kinds" role="group" aria-label="Kind of kick">${kinds.map(({ id, name, title: t }, i) => `<button data-kind="${id}" title="${t} (${i + 1})">${name}</button>`).join('')}</div>` : ''}
   </footer>
   <div class="end wood" id="end" role="alert" hidden><h1></h1><p></p><div><button id="rematch">Play again</button><button id="change">Menu</button></div></div>
   <div class="banner wood" id="banner" role="status" hidden><span class="face"></span><div><h2></h2><p></p></div></div>
@@ -49,9 +50,9 @@ export const turnOf = (name) => (isYou(name) ? 'Your turn' : `${name}'s turn`);
 
 // steps: [{ title, text, art }]. agent: { name, portrait }. on: { view(v), again(), mute(), menu(), help(),
 // proceed(), play({ against, level, names }) }
-export function makeHud({ title, steps, agent, on }) {
+export function makeHud({ title, steps, agent, kinds, on }) {
   const root = $('hud');
-  root.innerHTML = PAGE(title);
+  root.innerHTML = PAGE(title, kinds);
   const faceOf = (name, isAgent) => (isAgent && agent.portrait
     ? Object.assign(make('img', 'face'), { src: agent.portrait, alt: '' })
     : make('span', 'face', name.match(/^Player (\d)$/)?.[1] ?? [...name][0]));
@@ -92,6 +93,9 @@ export function makeHud({ title, steps, agent, on }) {
     'start-help': () => help(() => { sheet('start'); $('start-help').focus(); }),
     'howto-back': () => turnTo(page - 1), 'howto-skip': helped, 'howto-next': () => (page === steps.length - 1 ? helped() : turnTo(page + 1)),
   })) $(id).addEventListener('click', act);
+
+  const kindButtons = [...root.querySelectorAll('[data-kind]')];
+  for (const b of kindButtons) b.addEventListener('click', () => on.kind(b.dataset.kind));
 
   let timer = 0, bannerTimer = 0;
   root.hidden = false;
@@ -145,6 +149,8 @@ export function makeHud({ title, steps, agent, on }) {
       bannerTimer = setTimeout(() => { box.hidden = true; }, long);
     },
     view(v) { $('table-view').setAttribute('aria-pressed', v !== 'top'); $('top').setAttribute('aria-pressed', v === 'top'); },
+    // the kind of shot chosen, and whether the player may choose now
+    kind(k, free) { for (const b of kindButtons) { b.setAttribute('aria-pressed', b.dataset.kind === k); b.disabled = !free; } },
     muted(m) { $('mute').textContent = m ? 'Sound off' : 'Sound on'; },
     news(text) {
       clearTimeout(timer);

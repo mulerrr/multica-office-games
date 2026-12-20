@@ -1,6 +1,7 @@
 # Tepuk Bola: an agent that knows it can miss — design
 
 Approved by the owner on 2026-12-20: option 1, and Hard may become much harder.
+Mostly replaced the same day by `2026-12-20-kick-the-ball-design.md`.
 
 ## Intent
 The agent tries taps out on a copy of the pitch, but judged them as if its aim were perfect and only then
