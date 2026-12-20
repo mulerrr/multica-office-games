@@ -16,16 +16,50 @@
   <p class="news" id="news" role="status"></p>
   <div class="tools">
     <div class="power wood" id="power" title="Drag down and let go to shoot"><div class="slot"><div class="fill"></div></div><div class="knob"></div></div>
-    <button class="spin wood" id="spin" aria-label="Spin: where the cue hits the ball" title="Spin"><i class="cueball"><b></b></i></button>
+    <button class="spin wood" id="spin" aria-expanded="false" aria-controls="pad" title="Where the cue hits the ball (W A S D)"><i class="cueball"><b></b></i><span>Hit point</span></button>
   </div>
-  <div class="spin-pad wood" id="pad" hidden><i class="cueball"><b></b></i><button id="centre">Centre</button></div>
+  <div class="spin-pad wood" id="pad" role="group" aria-label="Where the cue hits the ball" hidden>
+    <span>Rolls on</span>
+    <div><span>Left</span><i class="cueball"><b></b></i><span>Right</span></div>
+    <span>Comes back</span>
+    <p id="effect" role="status"></p>
+    <p><button id="centre">Centre</button><button id="done">Done</button></p>
+  </div>
   <footer>
     <div class="views wood" role="group" aria-label="View"><button id="player">Player</button><button id="top">Top</button></div>
-    <button class="small wood" id="again">New match</button>
+    <button class="small wood" id="menu">Menu</button>
+    <button class="small wood" id="help" aria-label="How to play" title="How to play">?</button>
     <button class="small wood" id="mute"></button>
     <button class="small wood" id="pocket" hidden>Change pocket</button>
   </footer>
-  <div class="end wood" id="end" role="alert" hidden><h1></h1><p></p><button id="rematch">Play again</button></div>
+  <div class="end wood" id="end" role="alert" hidden><h1></h1><p></p><div><button id="rematch">Play again</button><button id="change">Menu</button></div></div>
+  <div class="banner wood" id="banner" role="status" hidden><span class="face"></span><div><h2></h2><p></p></div></div>
+  <div class="sheet" id="start" hidden><form class="wood" role="dialog" aria-modal="true" aria-labelledby="start-title">
+    <h1 id="start-title">Billiards</h1>
+    <button type="button" class="main" id="continue"></button>
+    <fieldset class="rivals"><legend>Who do you play with?</legend>
+      <label><input type="radio" name="against" value="agent"><span class="face"></span><b id="rival"></b><small>Your agent plays against you</small></label>
+      <label><input type="radio" name="against" value="two"><span class="face">2</span><b>A coworker</b><small>Take turns on this PC</small></label>
+    </fieldset>
+    <fieldset class="levels" id="levels"><legend>How good is your agent?</legend>
+      <label><input type="radio" name="level" value="easy"><span>Easy</span></label>
+      <label><input type="radio" name="level" value="normal"><span>Normal</span></label>
+      <label><input type="radio" name="level" value="hard"><span>Hard</span></label>
+    </fieldset>
+    <fieldset class="names" id="names"><legend>Names</legend>
+      <input name="one" maxlength="16" placeholder="Player 1" aria-label="First player" autocomplete="off">
+      <input name="two" maxlength="16" placeholder="Player 2" aria-label="Second player" autocomplete="off">
+    </fieldset>
+    <button type="button" class="main" id="play">Play</button>
+    <button type="button" class="plain" id="start-help">How to play</button>
+  </form></div>
+  <div class="sheet" id="howto" hidden><div class="wood" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+    <small id="howto-count"></small>
+    <h1 id="howto-title"></h1>
+    <div id="howto-art"></div>
+    <p id="howto-text" aria-live="polite"></p>
+    <div class="row"><button class="plain" id="howto-back">Back</button><button class="plain" id="howto-skip">Skip</button><button class="main" id="howto-next"></button></div>
+  </div></div>
 </div>
 <p id="loading">Racking the balls…</p>
 <script type="module" src="./main.js"></script>

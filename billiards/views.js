@@ -11,7 +11,7 @@ export function makeViews(camera) {
   const eye = new THREE.PerspectiveCamera(); // only works out which way to look
   const pose = () => ({ p: new THREE.Vector3(), q: new THREE.Quaternion(), fov: TOP_FOV });
   const from = pose(), to = pose();
-  let t = 1, last = null;
+  let t = 1, last = null, lastSeat = null;
   const look = (x, y, z, lx, ly, lz, fov) => {
     eye.position.set(x, y, z);
     eye.lookAt(lx, ly, lz);
@@ -42,19 +42,21 @@ export function makeViews(camera) {
   }
 
   return {
-    // want: 'top' | 'player' | 'watch'; c: the cue ball. Returns true while the camera moves by itself.
-    update(dt, want, { c, dx, dz, lift }) {
+    // want: 'top' | 'player' | 'watch'; c: the cue ball; seat: { c, dx, dz }, the shot to watch, a new
+    // one for each shot. Returns true while the camera moves by itself.
+    update(dt, want, { c, dx, dz, lift, seat }) {
       const w = innerWidth, h = innerHeight;
       if (want === 'top') top(w, h);
       else if (want === 'player') player(c, dx, dz, lift, w / h);
-      else watch(c, dx, dz, w / h);
-      if (last !== null && want !== last) {
+      else watch(seat.c, seat.dx, seat.dz, w / h);
+      if (last !== null && (want !== last || (want === 'watch' && seat !== lastSeat))) {
         from.p.copy(camera.position);
         from.q.copy(camera.quaternion);
         from.fov = camera.fov;
         t = 0;
       }
       last = want;
+      lastSeat = seat;
       t = Math.min(1, t + dt / GLIDE);
       const k = ease(t);
       camera.position.lerpVectors(from.p, to.p, k);

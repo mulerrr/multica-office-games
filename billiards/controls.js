@@ -61,7 +61,7 @@ export function connectControls(canvas, strip, game) {
   strip.addEventListener('pointerup', () => { if (start !== null) { start = null; game.shoot(); } });
   strip.addEventListener('pointercancel', drop);
 
-  addEventListener('keydown', (e) => { held.add(e.key); if (e.key.startsWith('Arrow')) e.preventDefault(); });
+  addEventListener('keydown', (e) => { if (e.target.matches?.('input')) return; held.add(e.key); if (e.key.startsWith('Arrow')) e.preventDefault(); });
   addEventListener('keyup', (e) => held.delete(e.key));
   addEventListener('blur', () => { held.clear(); drop(); });
 

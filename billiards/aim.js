@@ -65,7 +65,7 @@ export function makeAim(scene) {
 
   return {
     hide() { for (const o of [cue, ghost, ...lines]) o.visible = false; },
-    // back: from the tip to the ball; reach: how long the lines after the touch may be
+    // back: from the tip to the ball; reach: how long the lines after the touch may be, null for no lines
     show(world, c, dx, dz, { back, side, top, reach, width }) {
       const lift = liftOf(world, c, dx, dz);
       dir.set(dx * Math.cos(lift), -Math.sin(lift), dz * Math.cos(lift));
@@ -73,12 +73,13 @@ export function makeAim(scene) {
       cue.quaternion.setFromUnitVectors(UP, dir);
       cue.position.set(c.x - dz * side * R * 0.5, R + top * R * 0.5, c.z + dx * side * R * 0.5).addScaledVector(dir, -R - back);
 
+      for (const o of [ghost, ...lines]) o.visible = false;
+      if (reach === null) return;
       const t = trace(world, dx, dz);
       draw(lines[0], c.x, c.z, dx, dz, R * 1.3, Math.hypot(t.x - c.x, t.z - c.z) - R, width);
       ghost.visible = true;
       ghost.position.x = t.x;
       ghost.position.z = t.z;
-      lines[1].visible = lines[2].visible = false;
       if (t.ball === null) return;
       draw(lines[1], t.x + t.aim[0] * 2 * R, t.z + t.aim[1] * 2 * R, ...t.aim, R * 1.2, R * 1.2 + reach * t.cut, width);
       const off = Math.hypot(...t.off);
