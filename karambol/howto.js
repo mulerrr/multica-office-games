@@ -1,0 +1,13 @@
+// The four pictures and sentences of "How to play".
+const COLOUR = { w: ['#f1e5c6', '#a8925f'], b: ['#28231f', '#6a5d52'], q: ['#d8392b', '#8f1710'], s: ['#e8b04a', '#8a5c17'] };
+const piece = (x, y, kind, r = 14) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${COLOUR[kind][0]}" stroke="#2e1509" stroke-width="2"/><circle cx="${x}" cy="${y}" r="${r * 0.6}" fill="none" stroke="${COLOUR[kind][1]}" stroke-width="2"/>`;
+const picture = (inside) => `<svg viewBox="0 0 440 180" aria-hidden="true"><rect x="4" y="4" width="432" height="172" rx="14" fill="#e0b878" stroke="#2e1509" stroke-width="4"/>${inside}</svg>`;
+const pocket = (x, y, r = 24) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#0d0705" stroke="#5b3214" stroke-width="4"/>`;
+const line = '<path d="M70 106H370M70 138H370" stroke="#2a1a10" stroke-width="3"/><circle cx="70" cy="122" r="14" fill="#b8281c"/><circle cx="370" cy="122" r="14" fill="#b8281c"/>';
+
+export const steps = () => [
+  { title: 'Place the striker', art: picture(`${line}<g class="slides">${piece(220, 122, 's', 20)}</g>${piece(200, 45, 'w')}${piece(236, 45, 'b')}`), text: 'Press beside the striker and drag to slide it along your line. The left and right arrow keys move it too.' },
+  { title: 'Pull back and let go', art: picture(`${piece(290, 90, 'w')}<path class="sway" d="M0 0" /><g class="pull">${piece(170, 90, 's', 20)}</g><path d="M194 90h74" stroke="#fff8e2" stroke-width="4" stroke-dasharray="9 8"/><path d="M146 90H70" stroke="#ef6a3c" stroke-width="8" stroke-linecap="round"/>`), text: 'Press the striker itself and pull back, like a slingshot. The further you pull, the harder the shot. Right-click, or go back to the striker, to cancel.' },
+  { title: 'Pot your colour', art: picture(`${pocket(350, 40)}<g class="pots">${piece(232, 98, 'w')}</g>${piece(70, 60, 'b')}${piece(110, 130, 'b')}${piece(150, 60, 'w')}`), text: 'Who breaks plays white, the other black. Pot one of yours and you go again. If the striker goes in, it is a foul: you give back what you potted and one more.' },
+  { title: 'Cover the queen', art: picture(`${pocket(360, 90, 30)}${piece(110, 90, 'q', 19)}<path d="M140 90h26m-10-9 10 9-10 9" fill="none" stroke="#2e1509" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>${piece(200, 90, 'w', 19)}<path d="M236 90h70m-12-10 12 10-12 10" fill="none" stroke="#2e1509" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`), text: 'After your first piece you may pot the red queen, and must then pot one of yours with it or in the next shot. All nine in, with the queen covered, wins. Your last piece comes back while she is not.' },
+];

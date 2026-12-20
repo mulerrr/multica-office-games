@@ -10,6 +10,8 @@ const root = path.resolve(import.meta.dirname, '..');
 const office = path.resolve(root, process.env.OFFICE_DIR ?? '../multica-office');
 const WANTED = {
   billiards: ['sofa', 'loveseat', 'armchair', 'plant', 'landscape', 'portrait', 'chalkboard', 'dartboard', 'arcade_0', 'arcade_1', 'shelf', 'window', 'clock', 'rug', 'stool', 'gametable'],
+  karambol: ['carrom'],
+  'tepuk-bola': ['tapfootball'],
 };
 
 const PEOPLE = ['billiards'];
@@ -20,7 +22,10 @@ for (const [game, pieces] of Object.entries(WANTED)) {
   const found = new Set();
   for (const node of doc.getRoot().listScenes()[0].listChildren()) {
     const name = node.getName().replace('mod_', '');
-    if (pieces.includes(name)) found.add(name); else node.dispose();
+    if (pieces.includes(name)) { found.add(name); continue; }
+    const gone = [];
+    node.traverse((n) => gone.push(n)); // with everything below it
+    for (const n of gone) n.dispose();
   }
   const missing = pieces.filter((p) => !found.has(p));
   if (missing.length) throw new Error(`The office kit has no ${missing.join(', ')}`);

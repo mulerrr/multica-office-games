@@ -27,9 +27,12 @@ const DOES = {
   sad: () => ({ ...IDLE, lean: 0.12, tilt: 0.45 }),
   tap: (t) => ({ ...IDLE, bob: 0, tilt: 0.1, tap: 0.05 * Math.abs(Math.sin(t * 8)) }), // the player's applause: the cue on the floor
 };
-const LONG = { clap: 1.9, oh: 1.6, cheer: 5, sad: 5, tap: 1.2 };
+// a flick or a tap at a small table: lean in, the hand goes forward
+DOES.flick = (t) => { const k = Math.min(1, t * 3), hit = t > 0.95 && t < 1.15 ? 0.09 : 0; return { ...IDLE, R: [-0.12, 0.55 + 0.28 * k, 0.1 + 0.26 * k + hit], lean: 0.3 * k, tilt: 0.2 }; };
+const LONG = { flick: 1.6, clap: 1.9, oh: 1.6, cheer: 5, sad: 5, tap: 1.2 };
 
-export async function loadPeople(scene) {
+// places: where the opponent waits and the others stand, at another table than this one
+export async function loadPeople(scene, places = { rival: [0.55, -1.45], seats: SEATS }) {
   const { scene: all } = await new GLTFLoader().parseAsync(await bytesOf(url), '');
   const models = new Map(), paint = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.8 });
   for (const rig of [...all.children]) models.set(rig.userData.name.replace(/^char_|_rig$/g, ''), rig);
@@ -172,9 +175,10 @@ export async function loadPeople(scene) {
     // Once. opponent: a character; others: the characters who watch, each only once
     cast(opponent, others) {
       rival = makePerson(opponent);
-      rival.put(0.55, -1.45, 0);
-      watchers = others.slice(0, SEATS.length).map((id, i) => {
-        const p = makePerson(id), [x, z] = SEATS[i];
+      const [rx, rz] = places.rival;
+      rival.put(rx, rz, places.seats === SEATS ? 0 : Math.atan2(-rx, -rz));
+      watchers = others.slice(0, places.seats.length).map((id, i) => {
+        const p = makePerson(id), [x, z] = places.seats[i];
         p.put(x, z, Math.atan2(-x, -z));
         return p;
       });
@@ -203,7 +207,7 @@ export async function loadPeople(scene) {
     lower() { aimed = false; },
     // what: clap | oh | cheer | sad | tap
     react(what, own = null) {
-      for (const p of watchers) act(p, what);
+      if (DOES[what]) for (const p of watchers) act(p, what);
       if (own) act(rival, own);
     },
     // look: what they watch; eye: the camera; away: from above they would only cover the table.

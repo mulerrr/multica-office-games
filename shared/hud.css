@@ -1,0 +1,13 @@
+.left b { font-weight: 400; font-size: 18px; margin: 0 4px; }
+.left .shirt { border-radius: 5px; }
+.left i.empty { background: var(--deep); opacity: 0.5; }
+.hops { animation: hops 2.4s infinite; }
+.kicked { animation: kicked 2.4s infinite; }
+.slides { animation: slides 3.2s ease-in-out infinite alternate; }
+.pots { animation: pots 2.6s infinite; }
+@keyframes hops { 0%, 12% { transform: none; } 50%, 62% { transform: translateX(-34px); } 72%, 100% { transform: translateX(34px); } }
+@keyframes kicked { 0%, 70% { transform: none; } 95%, 100% { transform: translateX(170px); } }
+@keyframes slides { from { transform: translateX(-90px); } to { transform: translateX(90px); } }
+@keyframes pots { 0%, 25% { transform: none; opacity: 1; } 65% { transform: translate(118px, -58px); opacity: 1; } 80%, 100% { transform: translate(118px, -58px) scale(0.4); opacity: 0; } }
+@media (max-width: 900px) { .left i { width: 13px; height: 13px; } }
+@media (max-width: 720px) { .left { gap: 2px; } .left i { width: 9px; height: 9px; } .left b { font-size: 13px; margin: 0 2px; } }
