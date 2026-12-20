@@ -13,6 +13,10 @@ Everything a game needs must be imported, so it ends up in the one file; it cann
 `shared/` also holds what games on a small table have in common: `match.js` (turns, pulling back to shoot, the
 agent, the save), `stage.js` (room, people, cameras), `hud.js`, `aimer.js` and `discs.js` (the physics).
 Karambol and Tepuk Bola use them, with the room, people, sounds and styles of billiards.
+Table Tennis (`pingpong`) is a real-time match against an agent or a coworker on the same keyboard.
+The red racket uses the arrow keys and Space or mouse and touch. The blue racket uses A, D and W
+in coworker mode. Use the overview or sit behind either player's racket in coworker mode.
+Match progress is saved between points.
 `test-game` is not a game: it tries every message and checks that the rest is shut off.
 
 ## Releasing

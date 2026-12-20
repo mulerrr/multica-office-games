@@ -1,0 +1,31 @@
+﻿.pingpong footer { flex-wrap: wrap; right: 22px; }
+.pingpong #hit { margin-left: auto; touch-action: manipulation; }
+.pingpong #hit:disabled { opacity: 0.5; cursor: default; }
+.pingpong .left .racket { border-radius: 40%; width: 16px; height: 16px; }
+.pingpong .guide-court {
+  position: relative;
+  height: 104px;
+  border: 3px solid var(--cream);
+  border-radius: 4px;
+  margin: 6px auto;
+  width: min(270px, 100%);
+  background: linear-gradient(90deg, #284d78 49%, var(--cream) 49% 51%, #284d78 51%);
+  box-shadow: 0 0 0 3px var(--deep);
+}
+.pingpong .guide-ball, .pingpong .guide-racket {
+  position: absolute;
+  top: 45%;
+  left: 25%;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #ffcf77;
+  box-shadow: 0 2px 3px #0008;
+}
+.pingpong .guide-racket { width: 24px; height: 32px; top: 33%; left: 8%; background: #d34832; }
+.pingpong .guide-racket.blue { left: auto; right: 8%; background: #519ad0; }
+.pingpong .guide-ball { animation: rally 2.8s ease-in-out infinite alternate; }
+@keyframes rally { from { left: 25%; top: 60%; } 50% { top: 18%; } to { left: 69%; top: 60%; } }
+@media (max-width: 720px) {
+  .pingpong footer { right: 10px; }
+}

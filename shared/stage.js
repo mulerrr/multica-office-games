@@ -13,7 +13,7 @@ const ease = (t) => t * t * (3 - 2 * t);
 // kit: address of the model; height: the playing surface above the floor; size: [x, z] to fit in the top
 // view; places: where people stand; seat(player, tall, watch): { eye, at, fov } of the tilted view, lower to watch the agent, in the
 // surface's own measure, and near: { x, z, angle } when the game lets the camera follow (frame's near); spin(player, tall): how far the top view is turned.
-export async function makeStage({ kit, height, size, places, seat, spin, opponent, watchers }) {
+export async function makeStage({ kit, height, size, places, seat, spin, opponent, watchers, rotation = 0 }) {
   const canvas = document.getElementById('table');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -27,6 +27,7 @@ export async function makeStage({ kit, height, size, places, seat, spin, opponen
   // The table as it stands in the office. Its loose pieces are only for there; the game has its own.
   const model = (await new GLTFLoader().parseAsync(await bytesOf(kit), '')).scene.children[0], loose = [];
   model.position.set(0, FLOOR, 0);
+  model.rotation.y += rotation;
   model.traverse((o) => { if (o.name.startsWith('loose')) loose.push(o); if (o.isMesh) o.castShadow = o.receiveShadow = true; });
   const spare = loose.filter((o) => !o.parent.name.startsWith('loose'));
   for (const o of spare) o.removeFromParent();
@@ -117,7 +118,7 @@ export async function makeStage({ kit, height, size, places, seat, spin, opponen
       requestAnimationFrame(loop);
     },
     info: () => ({ blur, busy, draws: renderer.info.render.calls, triangles: renderer.info.render.triangles }),
-    // where a place on the surface is on screen, for the browser checks
-    onScreen(x, z) { const p = new THREE.Vector3(x, y, z).project(camera); return [((p.x + 1) / 2) * innerWidth, ((1 - p.y) / 2) * innerHeight]; },
+    // where a place on or above the playing surface is on screen
+    onScreen(x, z, elevation = 0) { const p = new THREE.Vector3(x, y + elevation, z).project(camera); return [((p.x + 1) / 2) * innerWidth, ((1 - p.y) / 2) * innerHeight]; },
   };
 }
