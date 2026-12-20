@@ -11,3 +11,8 @@
 @keyframes pots { 0%, 25% { transform: none; opacity: 1; } 65% { transform: translate(118px, -58px); opacity: 1; } 80%, 100% { transform: translate(118px, -58px) scale(0.4); opacity: 0; } }
 @media (max-width: 900px) { .left i { width: 13px; height: 13px; } }
 @media (max-width: 720px) { .left { gap: 2px; } .left i { width: 9px; height: 9px; } .left b { font-size: 13px; margin: 0 2px; } }
+.kinds { position: fixed; right: 22px; bottom: 22px; }
+.kinds button:disabled { opacity: 0.45; filter: none; cursor: default; }
+.kinds button:disabled[aria-pressed='true'] { opacity: 0.8; }
+@media (max-width: 900px) { .kinds { right: 50%; bottom: 88px; transform: translateX(50%); } }
+@media (max-width: 720px) { .kinds { bottom: 62px; } }
