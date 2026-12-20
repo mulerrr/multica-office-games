@@ -14,4 +14,5 @@
 .kinds { position: fixed; right: 22px; bottom: 22px; }
 .kinds button:disabled { opacity: 0.45; filter: none; cursor: default; }
 .kinds button:disabled[aria-pressed='true'] { opacity: 0.8; }
-@media (max-width: 900px) { .kinds { right: 50%; bottom: 66px; transform: translateX(50%); } }
+@media (max-width: 900px) { .kinds { right: 50%; bottom: 88px; transform: translateX(50%); } }
+@media (max-width: 720px) { .kinds { bottom: 62px; } }
