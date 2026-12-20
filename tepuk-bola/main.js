@@ -17,7 +17,11 @@ play({
   stage: {
     kit, height: 0.8005, size: [1.26, 0.8],
     places: { rival: [1.1, 0], seats: [[0.5, -1.05], [-0.45, -1.1], [1.6, -0.9], [-1.5, -0.8]] },
-    seat: (player, tall, watch) => (watch ? { eye: tall ? [-1.7, 0.85, 0.5] : [-0.65, 0.56, 1.2], at: [0.22, 0.12, -0.08], fov: tall ? 56 : 50 } : tall ? { eye: [-1.25, 1.35, 0], at: [-0.02, 0, 0], fov: 50 } : { eye: [0, 0.84, 0.84], at: [0, 0, 0.02], fov: 48 }),
+    // behind and above the kicker, looking where its side plays to
+    seat(player, tall, watch, { x, z, angle }) {
+      const dx = Math.cos(angle), dz = Math.sin(angle), { back, up, ahead, fov } = tall ? { back: 0.5, up: 0.6, ahead: 0.13, fov: 62 } : { back: 0.44, up: 0.5, ahead: 0.15, fov: 54 };
+      return { eye: [x - dx * back, up, z - dz * back], at: [x + dx * ahead, 0, z + dz * ahead], fov };
+    },
     spin: (player, tall) => (tall ? -Math.PI / 2 : 0),
   },
   full: 0.2, reach: {},
@@ -46,6 +50,20 @@ play({
     return { match: next, world: next.last.goal === null ? P.getReady(world, next) : standing(next) };
   },
   look: (world) => P.ballOf(world),
+  // The camera stays behind the ball as seen from one's own side, also while the other side kicks.
+  // It keeps its direction while the ball rolls, and does not move at all while one aims.
+  follow(world, match, player, still, dt, last) {
+    const ball = P.ballOf(world), s = P.ahead(player), front = s > 0 ? 0 : Math.PI;
+    if (still && last) return { ...last, moved: false };
+    // towards the goal, never quite sideways; less so while the other side has the ball
+    const turn = Math.atan2(-ball.z * s, Math.max(0.2, P.HX - ball.x * s)) * (match.turn === player ? 0.8 : 0.25);
+    const to = { x: ball.x, z: ball.z, angle: world.by && last?.player === player ? last.angle : front + turn };
+    if (last?.player !== player) return { ...to, player, moved: true };
+    const k = 1 - Math.exp(-4.5 * dt), now = { player };
+    for (const n of ['x', 'z', 'angle']) now[n] = last[n] + (to[n] - last[n]) * k;
+    now.moved = Math.hypot(now.x - last.x, now.z - last.z, now.angle - last.angle) > 1e-5;
+    return now;
+  },
   shows: ({ score }) => [0, 1].map((p) => {
     const shirt = make('i', 'shirt');
     shirt.style.setProperty('--c', SHIRTS[p]);

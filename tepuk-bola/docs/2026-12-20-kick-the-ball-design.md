@@ -16,7 +16,9 @@ that game's public code. The rules, numbers and code here are our own; nothing o
 - **Places:** a keeper and 1-2-1. Cards go back after a kick; an attacker in the other half stays until the
   ball is lost. The keeper moves by itself after 0.2 s.
 - **Kept:** the table, the shirts, edges that bounce (so no throw-ins), three goals.
-- A ball that stops at an edge is put 5.5 cm from it, so a card fits behind; others keep 8.5 cm away.
+- A ball that stops at an edge is put 7 cm from it, so a card fits behind; others keep 8.5 cm away.
+- **Table view:** the camera stays behind and above the kicker, looking where the player's side plays to. It follows
+  the ball, turns less while the other side kicks, and stands still while one aims. The top view is as before.
 
 ## Where
 `pitch.js` the flight, `rules.js` the turns, `opponent.js` the agent, `aimer.js` the dots, `cards.js` the look.
@@ -25,4 +27,4 @@ drops matches saved under the old rules and shows how to play once more.
 
 ## Measured (12 matches a level against itself)
 Goals come almost only from within 40 cm of the goal, so a side has to bring the ball forward. Hard scores
-with about a third of its kicks. Thinking: at most 29 ms. Hard beat normal 12 of 12, normal beat easy 11 of 12.
+with about a third of its kicks. Thinking: at most 29 ms. Hard beat normal 10 of 12, normal beat easy 11 of 12.

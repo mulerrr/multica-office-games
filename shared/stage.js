@@ -12,7 +12,7 @@ const ease = (t) => t * t * (3 - 2 * t);
 
 // kit: address of the model; height: the playing surface above the floor; size: [x, z] to fit in the top
 // view; places: where people stand; seat(player, tall, watch): { eye, at, fov } of the tilted view, lower to watch the agent, in the
-// surface's own measure; spin(player, tall): how far the top view is turned.
+// surface's own measure, and near: { x, z, angle } when the game lets the camera follow (frame's near); spin(player, tall): how far the top view is turned.
 export async function makeStage({ kit, height, size, places, seat, spin, opponent, watchers }) {
   const canvas = document.getElementById('table');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
@@ -43,10 +43,10 @@ export async function makeStage({ kit, height, size, places, seat, spin, opponen
   // ---- the cameras
   const helper = new THREE.PerspectiveCamera(), from = { p: new THREE.Vector3(), q: new THREE.Quaternion(), fov: 40 }, to = { p: new THREE.Vector3(), q: new THREE.Quaternion(), fov: 40 };
   let t = 1, last = null;
-  function aimCamera(view, player) {
+  function aimCamera(view, player, near) {
     const w = innerWidth, h = innerHeight, tall = w < h;
     if (view !== 'top') {
-      const { eye, at, fov } = seat(player, tall, view === 'watch');
+      const { eye, at, fov } = seat(player, tall, view === 'watch', near);
       helper.position.set(eye[0], eye[1] + y, eye[2]);
       helper.lookAt(at[0], at[1] + y, at[2]);
       to.p.copy(helper.position); to.q.copy(helper.quaternion); to.fov = fov;
@@ -59,8 +59,8 @@ export async function makeStage({ kit, height, size, places, seat, spin, opponen
     to.fov = TOP_FOV;
   }
   // Returns true while the camera moves by itself.
-  function glide(dt, view, player) {
-    aimCamera(view, player);
+  function glide(dt, view, player, near) {
+    aimCamera(view, player, near);
     const want = `${view}${player}`;
     if (last !== null && want !== last) { from.p.copy(camera.position); from.q.copy(camera.quaternion); from.fov = camera.fov; t = 0; }
     last = want;
@@ -98,7 +98,7 @@ export async function makeStage({ kit, height, size, places, seat, spin, opponen
       ray.setFromCamera(mark.set((x / innerWidth) * 2 - 1, 1 - (py / innerHeight) * 2), camera);
       return ray.ray.intersectPlane(flat, spot) && { x: spot.x, z: spot.z };
     },
-    // frame(dt) does the work and returns { view, player, look }; it draws only when something changed
+    // frame(dt) does the work and returns { view, player, look, near }; it draws only when something changed
     run(frame) {
       let then = performance.now();
       const loop = (now) => {
@@ -106,8 +106,8 @@ export async function makeStage({ kit, height, size, places, seat, spin, opponen
         const passed = now - then, dt = Math.max(0, Math.min(0.05, passed / 1000));
         then = now;
         if (busy && passed < 250) pace(passed);
-        const { view, player, look } = frame(dt);
-        gliding = glide(dt, view, player);
+        const { view, player, look, near } = frame(dt);
+        gliding = glide(dt, view, player, near);
         if (people.update(dt, { look, eye: camera.position, away: view === 'top' })) dirty = true;
         busy = dirty || gliding;
         if (!busy) return;

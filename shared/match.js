@@ -11,6 +11,7 @@
 // and, for a game that is not only flat discs:
 //   still(world), step: seconds a tick; aimer(board): instead of the shared one; aim(world, match, dx, dz): while pulling
 //   kinds: [{ id, name }] of shots to choose from, then shot(match, disc, dx, dz, power, kind) gets the one chosen
+//   follow(world, match, player, still, dt, last) -> { x, z, angle, moved }: what the table view follows; still: do not move now
 //   rules: a number, higher when matches and lessons from before no longer fit
 //   shows(match), news(match, names), end(match, names), what(match, world) -> people's reaction or null
 import { connect } from './office.js';
@@ -39,6 +40,7 @@ export function play(game) {
     let mode = 'aim'; // aim, roll, over; the agent: think, lean
     let kind = game.kinds?.[0].id;
     let held = null, sliding = false, pull = null; // the disc being pulled; { dx, dz, power }
+    let near = null; // what the camera follows
     let asked = 0, plan = null, waited = 0, wait = 0, owed = 0;
 
     const mine = () => against === 'two' || match.turn === 0;
@@ -258,7 +260,8 @@ export function play(game) {
       if (pieces.place(world, dt, mode === 'roll' || mode === 'settle' || held !== null || sliding)) stage.redraw();
       if (pull && held) aimer.show(world, held, pull.dx, pull.dz, pull.power, { shot: pull.shot, walls: game.walls, full: game.full, reach: mode === 'lean' ? 0 : game.reach[against === 'two' ? 'normal' : level] });
       else aimer.hide();
-      return { view: view === 'top' || mine() || mode === 'over' ? view : 'watch', player: seatOf(), look: game.look(world) };
+      if (game.follow) { near = game.follow(world, match, seatOf(), held !== null && mode === 'aim', dt, near); if (near.moved) stage.redraw(); }
+      return { view: view === 'top' || game.follow || mine() || mode === 'over' ? view : 'watch', player: seatOf(), look: game.look(world), near };
     });
     // for the browser checks, not in the built game
     if (import.meta.env.DEV) {

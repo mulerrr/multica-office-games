@@ -16,9 +16,9 @@ export const KINDS = {
   curve: { up: 0.42, speed: 1, bend: 1.2 },
 };
 const KEEPER = { wait: 0.2, speed: 0.17, line: 0.455 };
-const BEHIND = 0.042; // from the ball to the card that kicks it
+const BEHIND = 0.056; // from the ball to the card that kicks it
 const CLEAR = 0.085; // everyone else keeps this far from the ball at the start of a kick
-const INSIDE = 0.055; // a ball that stops nearer to an edge is put this far from it, so a card fits behind
+const INSIDE = 0.07; // a ball that stops nearer to an edge is put this far from it, so a card fits behind
 
 // 1-2-1 and a keeper, spread over the pitch; for side 0. Side 1 stands the same, turned around.
 const HOMES = [[-KEEPER.line, 0], [-0.29, -0.04], [-0.07, -0.19], [-0.07, 0.19], [0.21, 0.06]];
@@ -81,14 +81,14 @@ export function getReady(world, { kicker, turn, held }) {
     if (moveA) { a.x -= nx * by; a.z -= nz * by; }
     b.x += nx * by; b.z += nz * by;
   };
-  for (let n = 0; n < 12; n++) {
+  stand(world, kicker, toGoal(world, turn));
+  for (let n = 0; n < 24; n++) {
     for (let i = 0; i < others.length; i++) for (let j = i + 1; j < others.length; j++) {
       const [a, b] = [others[i], others[j]];
       if (isKeeper(b.id)) apart(b, a, 2 * CARD.r, false); else apart(a, b, 2 * CARD.r, !isKeeper(a.id));
     }
-    for (const d of others) { apart(ball, d, CLEAR, false); d.x = clamp(d.x, HX - CARD.r); d.z = clamp(d.z, HZ - CARD.r); }
+    for (const d of others) { apart(discs[kicker], d, 2 * CARD.r, false); apart(ball, d, CLEAR, false); d.x = clamp(d.x, HX - CARD.r); d.z = clamp(d.z, HZ - CARD.r); }
   }
-  stand(world, kicker, toGoal(world, turn));
   return world;
 }
 

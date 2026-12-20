@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BALL, BAR, CARD, flight, getReady, GOAL, homeOf, HX, HZ, KINDS, newWorld, scored, sideOf, stand, still, tryKick } from '../pitch.js';
+import { BALL, BAR, CARD, flight, getReady, GOAL, homeOf, HX, HZ, KINDS, nearest, newWorld, scored, sideOf, stand, still, tryKick } from '../pitch.js';
 import { afterKick, newMatch, TAPS } from '../rules.js';
 import { choose } from '../opponent.js';
 
@@ -97,6 +97,13 @@ test('before a kick: room behind the ball, nobody on top of it or of each other;
     const once = w.discs.map((d) => ({ ...d }));
     getReady(w, match);
     w.discs.forEach((d, n) => { near(d.x, once[n].x); near(d.z, once[n].z); });
+  }
+});
+test('nobody stands in the kicker', () => {
+  for (let x = -0.4; x <= 0.4; x += 0.05) for (let z = -0.24; z <= 0.24; z += 0.04) for (const turn of [0, 1]) {
+    const w = newWorld(); Object.assign(w.discs[0], { x, z });
+    const match = { ...newMatch(turn), kicker: nearest({ x, z }, {}, turn) }, me = getReady(w, match).discs[match.kicker];
+    for (const d of w.discs) if (d.id && d !== me) assert.ok(Math.hypot(d.x - me.x, d.z - me.z) > 0.045, `${d.id} in ${me.id}, ball ${x.toFixed(2)}, ${z.toFixed(2)}`);
   }
 });
 test('the nearest card kicks next, whoever it belongs to', () => {
