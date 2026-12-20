@@ -1,6 +1,7 @@
 # Billiards: design
 
-8-ball against one of your agents, in 3D, in the office's own look. Waiting for the owner's review.
+8-ball against one of your agents, in 3D, in the office's own look. Approved by the owner.
+Steps 1 and 2 of the order of work are built; until the opponent is there, you play both sides.
 
 ![Player view](player-view.webp)
 ![Top view](top-view.webp)
@@ -24,6 +25,7 @@ It is one 3D scene with two cameras, so both views play the same and look the sa
   glides between the two. The game remembers the last one used.
 - **Player view:** after the hit the camera stays back and lifts a little, so you see where the balls
   go. On the opponent's turn it watches from your end of the table.
+- Placing the cue ball and choosing the pocket for the 8 always show the top view, then glide back.
 - **Top view:** the table lies across a wide window and stands upright on a narrow one or a phone.
 
 ## Taking a shot
@@ -97,9 +99,11 @@ The drawn balls turn from the same numbers, and tip over the edge when they drop
 | `rules.js` | turns, fouls, winning; no three.js |
 | `opponent.js` | choosing a shot, in a worker |
 | `table.js`, `balls.js`, `people.js`, `room.js` | the 3D scene |
+| `aim.js` | the cue, the aiming lines, the rings around pockets |
 | `views.js` | the two cameras and the glide |
 | `controls.js` | mouse, touch and keys |
 | `hud.js`, `style.css` | what is on screen |
+| `sound.js` | the knocks |
 | `main.js` | the match, the save, the office |
 
 The people and furniture models are copied from the office repo by a script, not edited here.

@@ -11,3 +11,6 @@ The office downloads a game as one HTML file and plays it shut off from the offi
 `shared/office.js` is how a game talks to the office: who you play against, the save, the result and leaving.
 Everything a game needs must be imported, so it ends up in the one file; it cannot load anything else.
 `test-game` is not a game: it tries every message and checks that the rest is shut off.
+
+`npm test` runs every game's tests. `npm run assets` copies the furniture a game shows from the office repo
+(next to this one, or `OFFICE_DIR`); run it after the office's models change.
