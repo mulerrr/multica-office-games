@@ -11,3 +11,12 @@ The office downloads a game as one HTML file and plays it shut off from the offi
 `shared/office.js` is how a game talks to the office: who you play against, the save, the result and leaving.
 Everything a game needs must be imported, so it ends up in the one file; it cannot load anything else.
 `test-game` is not a game: it tries every message and checks that the rest is shut off.
+
+## Releasing
+The branch `releases` holds only the built files, and each version has a tag, such as `billiards-v1.0.0`.
+The office downloads `https://raw.githubusercontent.com/mulerrr/multica-office-games/<tag>/<game>.html`;
+put that address, the version, the size and the checksum in the office's `src/games.js`.
+A released file never changes: a fix is a new version.
+
+`npm test` runs every game's tests. `npm run assets` copies the furniture a game shows from the office repo
+(next to this one, or `OFFICE_DIR`); run it after the office's models change.
