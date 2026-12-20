@@ -1,10 +1,16 @@
-// Choosing a tap: try many on a copy of the pitch, keep the best, then aim slightly wrong on purpose.
+// Choosing a tap: try many on a copy of the pitch, try the best again with a wrong aim, keep the one that
+// stands that best, then aim slightly wrong on purpose.
 import { BALL, CARD, FIVE, GOAL, HX, MAX_SPEED, scored, sideOf, tryTap } from './pitch.js';
 import { gauss } from '../shared/discs.js';
 
 // wrong: aim error in radians; sides: how many ways to touch the ball; replies: how many of the best taps
-// are judged by the other side's best answer
-const LEVELS = { easy: { wrong: 0.09, sides: 3, replies: 0 }, normal: { wrong: 0.028, sides: 6, replies: 0 }, hard: { wrong: 0.007, sides: 9, replies: 6 } };
+// are judged by the other side's best answer; best, again: how many of the best taps are tried again with a
+// wrong aim, and how often
+const LEVELS = {
+  easy: { wrong: 0.09, sides: 3, replies: 0, best: 0, again: 0 },
+  normal: { wrong: 0.028, sides: 6, replies: 0, best: 6, again: 4 },
+  hard: { wrong: 0.007, sides: 9, replies: 6, best: 12, again: 8 },
+};
 const SPEEDS = [0.9, 1.6, MAX_SPEED];
 
 // Every card at the ball, full on and more and more to a side.
@@ -31,18 +37,28 @@ function worth(world, side) {
   return ball.x * s * 4 + near(s * HX) * 3 - near(-s * HX) * 5 + ready;
 }
 
+// A tap as it comes out when the aim is off by (turn, pace).
+const off = ({ id, angle, speed }, [turn, pace]) => ({ id, angle: angle + turn, speed: Math.max(0.5, Math.min(MAX_SPEED, speed * (1 + pace))) });
+
 // Returns { id, angle, speed }
 export function choose(world, match, level = 'normal', random = Math.random) {
-  const { wrong, sides, replies } = LEVELS[level], me = match.turn;
-  const tried = taps(world, me, sides)
+  const { wrong, sides, replies, best: few, again } = LEVELS[level], me = match.turn;
+  const miss = () => [gauss(random) * wrong, gauss(random) * wrong];
+  let tried = taps(world, me, sides)
     .map((t) => { const after = tryTap(world, t); return { ...t, after, good: worth(after, me) + random() * 0.15 }; })
     .sort((a, b) => b.good - a.good);
+  if (few) {
+    const misses = Array.from({ length: again }, miss); // the same for every tap, so luck does not decide
+    tried = tried.slice(0, few)
+      .map((t) => ({ ...t, good: misses.reduce((sum, m) => sum + worth(tryTap(world, off(t, m)), me), 0) / again }))
+      .sort((a, b) => b.good - a.good);
+  }
   let best = tried[0];
-  if (replies && best.good < 90) {
-    best = tried.slice(0, replies).map((t) => {
+  if (replies && scored(best.after) === null) {
+    best = tried.filter((t) => scored(t.after) === null).slice(0, replies).map((t) => {
       const answer = Math.max(...taps(t.after, 1 - me, 2, [1.6, MAX_SPEED]).map((r) => worth(tryTap(t.after, r), 1 - me)));
       return { ...t, good: t.good * 0.4 - answer };
     }).reduce((a, b) => (b.good > a.good ? b : a));
   }
-  return { id: best.id, angle: best.angle + gauss(random) * wrong, speed: Math.max(0.5, Math.min(MAX_SPEED, best.speed * (1 + gauss(random) * wrong))) };
+  return off(best, miss());
 }

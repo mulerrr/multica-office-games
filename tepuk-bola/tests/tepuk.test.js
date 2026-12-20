@@ -1,10 +1,17 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GOAL, HX, HZ, scored, setUp, tryTap } from '../pitch.js';
+import { GOAL, HX, HZ, MAX_SPEED, scored, setUp, sideOf, tryTap } from '../pitch.js';
 import { afterTap, newMatch } from '../rules.js';
 import { choose } from '../opponent.js';
 
 const lcg = (seed) => () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 2 ** 32);
+// better spread than lcg: the aim error takes two numbers in a row
+const rng = (seed) => () => {
+  seed = (seed + 0x6d2b79f5) >>> 0;
+  let t = Math.imul(seed ^ (seed >>> 15), seed | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32;
+};
 // only the ball and one card
 const alone = (ball, card) => { const w = setUp(); w.discs.forEach((d, i) => { if (i > 1) d.on = false; }); Object.assign(w.discs[0], ball); Object.assign(w.discs[1], card); return w; };
 
@@ -37,6 +44,44 @@ test('turns, goals, own goals and the end', () => {
   const own = afterTap(m, 1);
   assert.deepEqual([own.score, own.turn, own.last.own], [[0, 1], 0, true]);
   assert.equal(afterTap({ ...m, score: [2, 2] }, 0).winner, 0);
+});
+// positions met in a match between easy agents
+function met(count) {
+  const out = [];
+  for (let s = 1; out.length < count; s++) {
+    const random = rng(s);
+    let world = setUp(s % 2), match = newMatch(s % 2);
+    for (let n = 0; match.winner === null && out.length < count; n++) {
+      if (n % 3 === 2) out.push({ world, match });
+      world = tryTap(world, choose(world, match, 'easy', random));
+      const goal = scored(world);
+      match = afterTap(match, goal);
+      if (goal !== null) world = setUp(match.turn);
+    }
+  }
+  return out;
+}
+test('hard picks goals that its own wrong aim does not spoil', () => {
+  let goals = 0, own = 0, taps = 0;
+  for (const { world, match } of met(30)) {
+    for (let s = 1; s <= 3; s++) {
+      const goal = scored(tryTap(world, choose(world, match, 'hard', rng(s))));
+      taps++;
+      if (goal === match.turn) goals++; else if (goal !== null) own++;
+    }
+  }
+  console.log(`hard scored with ${goals} of ${taps} taps, ${own} own goals`);
+  assert.ok(goals >= taps * 0.5, `${goals} of ${taps}`);
+  assert.ok(own <= taps * 0.05, `${own} own goals`);
+});
+test('the same seed gives the same tap, and it can be played', () => {
+  for (const { world, match } of met(4)) {
+    for (const level of ['easy', 'normal', 'hard']) {
+      const tap = choose(world, match, level, rng(5));
+      assert.deepEqual(tap, choose(world, match, level, rng(5)));
+      assert.ok(sideOf(tap.id) === match.turn && Number.isFinite(tap.angle) && tap.speed >= 0.5 && tap.speed <= MAX_SPEED);
+    }
+  }
 });
 test('matches end, and the better opponent wins most', () => {
   let wins = 0; const lengths = [];
