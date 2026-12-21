@@ -28,7 +28,7 @@ const STAGE = {
   places: { rival: [0, -0.9], seats: [[1.15, -0.6], [-1.15, -0.6], [1.25, 0.45], [-1.25, 0.45]] },
   seat(side, tall) {
     const s = side === 0 ? 1 : -1;
-    return tall ? { eye: [0, 1.0, 0.78 * s], at: [0, 0, 0.04 * s], fov: 50 } : { eye: [0, 0.68, 0.66 * s], at: [0, 0, -0.01 * s], fov: 44 };
+    return tall ? { eye: [0, 1.0, 0.78 * s], at: [0, 0, 0.04 * s], fov: 50 } : { eye: [0, 0.76, 0.74 * s], at: [0, 0, -0.035 * s], fov: 44 };
   },
   spin: (side) => (side === 0 ? 0 : Math.PI),
 };
