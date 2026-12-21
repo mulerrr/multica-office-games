@@ -9,6 +9,7 @@ import { choose } from './search.js';
 import { newMatch, rematch, stateOf, move, canUndo, undo, resign, restore } from './match.js';
 import { makePieces, centre } from './pieces.js';
 import { steps } from './howto.js';
+import { squareFor, sideOf } from './input.js';
 import Thinker from './thinker.js?worker&inline';
 import kit from './assets/room.glb?url';
 import './style.css';
@@ -65,7 +66,7 @@ async function start({ opponent, watchers, save }) {
   resignButton.id = 'resign'; undoButton.id = 'undo';
   footer.append(undoButton, resignButton);
   resignButton.addEventListener('click', () => {
-    if (!playing || mode === 'over' || paused) return;
+    if (!playing || mode === 'over' || paused || state.outcome) return;
     if (performance.now() > resignArmed) { resignArmed = performance.now() + 3000; resignButton.textContent = 'Sure? Resign'; resignButton.classList.add('sure'); setTimeout(buttons, 3050); return; }
     resignArmed = 0;
     asked++; plan = null;
@@ -110,6 +111,7 @@ async function start({ opponent, watchers, save }) {
   }
 
   function open(m) {
+    resignArmed = 0;
     match = m; state = stateOf(match); names = match.names; told = null;
     asked++; plan = null; closePromote(); letGo();
     hud.end(null); hud.news('');
@@ -123,7 +125,7 @@ async function start({ opponent, watchers, save }) {
   function next() {
     letGo();
     if (state.outcome) { over(); return; }
-    if (match.against === 'two') side = colourOf(state.turn) === 'w' ? 0 : 1;
+    side = sideOf(match, state.turn);
     mode = mine() ? 'pick' : 'think';
     if (mode === 'think') ask();
     show(); keep(); announce(); buttons(); stage.redraw();
@@ -155,11 +157,7 @@ async function start({ opponent, watchers, save }) {
     const moves = legalMoves(state.pos).filter((m) => m.from === sq);
     targets = [...new Map(moves.map((m) => [m.to, { sq: m.to, capture: !!m.captured }])).values()];
   }
-  function squareUnder(x, y) {
-    const high = pieces.squareAt(stage.under(x, y, LIFT));
-    if (high !== null && state.pos.board[high]) return high;
-    return pieces.squareAt(stage.under(x, y));
-  }
+  const squareUnder = (x, y) => squareFor({ high: pieces.squareAt(stage.under(x, y, LIFT)), floor: pieces.squareAt(stage.under(x, y)), board: state.pos.board, targets });
   // A press or Enter on a square: pick, move, or let go.
   function press(sq) {
     if (sq === null) { letGo(); return; }
@@ -256,6 +254,7 @@ async function start({ opponent, watchers, save }) {
   // ---- pointer and keys
   canvas.addEventListener('pointerdown', (e) => {
     wake();
+    if (mode === 'promote') { closePromote(); return; } // a press beside the choice: the pawn stays
     if (e.button === 2) { if (mode === 'pick') { letGo(); show(); } return; }
     if (!free() || e.button !== 0 || !mine()) return;
     const sq = squareUnder(e.clientX, e.clientY);
@@ -309,7 +308,7 @@ async function start({ opponent, watchers, save }) {
     const moving = pieces.update(dt);
     if (mode === 'slide' && !moving) settled();
     const at = picked !== null ? centre(picked) : { x: 0, z: 0 };
-    return { view, player: match.against === 'two' ? side : 0, look: flip() ? { x: -at.x, z: -at.z } : at, near: null };
+    return { view, player: side, look: flip() ? { x: -at.x, z: -at.z } : at, near: null };
   });
 
   // for the browser checks, not in the built game

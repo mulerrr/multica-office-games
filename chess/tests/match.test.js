@@ -56,3 +56,7 @@ test('restore keeps repetition and refuses bad saves', () => {
     { ...two(), against: 'cat' }, { ...two(), names: ['a'] }, { ...two(), resigned: 5 }, { ...two(), level: 'god' }])
     assert.equal(restore(bad), null, JSON.stringify(bad));
 });
+test('a finished match cannot be resigned', () => {
+  const m = moves(two(), ['f2f3', 'e7e5', 'g2g4', 'd8h4']);
+  assert.throws(() => resign(m, 1));
+});

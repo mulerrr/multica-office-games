@@ -57,7 +57,10 @@ export function undo(match) {
   return { ...match, moves };
 }
 
-export const resign = (match, player) => ({ ...match, resigned: player });
+export function resign(match, player) {
+  if (stateOf(match).outcome) throw new Error('The match is over');
+  return { ...match, resigned: player };
+}
 
 // A saved match, or null when it is not one that can be played on.
 export function restore(saved) {
