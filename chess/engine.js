@@ -166,3 +166,52 @@ export function perft(pos, depth) {
   for (const m of moves) n += perft(play(pos, m), depth - 1);
   return n;
 }
+
+// What makes two positions the same for repetition: the pieces, who moves, castling, and en passant
+// only when it can really be played.
+export function key(pos) {
+  const ep = pos.ep !== null && legalMoves(pos).some((m) => m.ep) ? name(pos.ep) : '-';
+  return `${placing(pos.board)} ${pos.turn} ${pos.castling || '-'} ${ep}`;
+}
+
+function tooFew(board) {
+  const rest = [];
+  for (let s = 0; s < 64; s++) { const p = board[s]; if (p && p.toLowerCase() !== 'k') rest.push([p.toLowerCase(), s]); }
+  if (rest.some(([k]) => k === 'p' || k === 'r' || k === 'q')) return false;
+  if (rest.length <= 1) return true;
+  if (rest.some(([k]) => k === 'n')) return false;
+  const shade = (s) => (fileOf(s) + rankOf(s)) % 2;
+  return rest.every(([, s]) => shade(s) === shade(rest[0][1]));
+}
+
+// keys: the key of every position so far, this one included. null while the game goes on.
+export function outcome(pos, keys) {
+  if (!legalMoves(pos).length) return inCheck(pos) ? { winner: pos.turn === 'w' ? 'b' : 'w', why: 'checkmate' } : { winner: null, why: 'stalemate' };
+  const now = keys[keys.length - 1] ?? key(pos);
+  if (keys.filter((k) => k === now).length >= 3) return { winner: null, why: 'repetition' };
+  if (pos.half >= 100) return { winner: null, why: 'fifty' };
+  if (tooFew(pos.board)) return { winner: null, why: 'material' };
+  return null;
+}
+
+// The move as people write it: Nf3, exd5, O-O, e8=Q, Qh4#.
+export function san(pos, m) {
+  let out;
+  if (m.castle) out = m.castle === 'K' ? 'O-O' : 'O-O-O';
+  else {
+    const kind = m.piece.toUpperCase(), x = m.captured ? 'x' : '';
+    if (kind === 'P') out = (x ? 'abcdefgh'[fileOf(m.from)] + x : '') + name(m.to) + (m.promotion ? `=${m.promotion.toUpperCase()}` : '');
+    else {
+      const others = legalMoves(pos).filter((o) => o.piece === m.piece && o.to === m.to && o.from !== m.from);
+      let which = '';
+      if (others.length) {
+        if (!others.some((o) => fileOf(o.from) === fileOf(m.from))) which = 'abcdefgh'[fileOf(m.from)];
+        else if (!others.some((o) => rankOf(o.from) === rankOf(m.from))) which = String(rankOf(m.from) + 1);
+        else which = name(m.from);
+      }
+      out = kind + which + x + name(m.to);
+    }
+  }
+  const after = play(pos, m);
+  return inCheck(after) ? out + (legalMoves(after).length ? '+' : '#') : out;
+}
