@@ -4,7 +4,7 @@ import '@fontsource/lilita-one/latin-400.css';
 import '../billiards/style.css';
 import './hud.css';
 
-const PAGE = (title, kinds) => `
+const PAGE = (title, kinds, sides) => `
   <header><div class="who wood" id="who0"></div><p class="turn wood" id="turn" role="status"></p><div class="who right wood" id="who1"></div></header>
   <p class="news" id="news" role="status"></p>
   <footer>
@@ -26,6 +26,9 @@ const PAGE = (title, kinds) => `
     <fieldset class="levels" id="levels"><legend>How good is your agent?</legend>
       ${['Easy', 'Normal', 'Hard'].map((l) => `<label><input type="radio" name="level" value="${l.toLowerCase()}"><span>${l}</span></label>`).join('')}
     </fieldset>
+    ${sides ? `<fieldset class="levels" id="sides"><legend>Your colour</legend>
+      ${['Random', 'White', 'Black'].map((l) => `<label><input type="radio" name="side" value="${l.toLowerCase()}"><span>${l}</span></label>`).join('')}
+    </fieldset>` : ''}
     <fieldset class="names" id="names"><legend>Names</legend>
       <input name="one" maxlength="16" placeholder="Player 1" aria-label="First player" autocomplete="off">
       <input name="two" maxlength="16" placeholder="Player 2" aria-label="Second player" autocomplete="off">
@@ -50,9 +53,10 @@ export const turnOf = (name) => (isYou(name) ? 'Your turn' : `${name}'s turn`);
 
 // steps: [{ title, text, art }]. agent: { name, portrait }. on: { view(v), again(), mute(), menu(), help(),
 // proceed(), play({ against, level, names }) }
-export function makeHud({ title, steps, agent, kinds, on }) {
+// sides: the start sheet also asks which colour you play against the agent (chess).
+export function makeHud({ title, steps, agent, kinds, sides, on }) {
   const root = $('hud');
-  root.innerHTML = PAGE(title, kinds);
+  root.innerHTML = PAGE(title, kinds, sides);
   const faceOf = (name, isAgent) => (isAgent && agent.portrait
     ? Object.assign(make('img', 'face'), { src: agent.portrait, alt: '' })
     : make('span', 'face', name.match(/^Player (\d)$/)?.[1] ?? [...name][0]));
@@ -65,9 +69,9 @@ export function makeHud({ title, steps, agent, kinds, on }) {
   };
   const choice = () => {
     const d = new FormData(form);
-    return { against: d.get('against'), level: d.get('level'), names: [d.get('one').trim() || 'Player 1', d.get('two').trim() || 'Player 2'] };
+    return { against: d.get('against'), level: d.get('level'), names: [d.get('one').trim() || 'Player 1', d.get('two').trim() || 'Player 2'], ...(sides ? { side: d.get('side') ?? 'random' } : {}) };
   };
-  const chosen = () => { const two = choice().against === 'two'; $('levels').hidden = two; $('names').hidden = !two; };
+  const chosen = () => { const two = choice().against === 'two'; $('levels').hidden = two; $('names').hidden = !two; if (sides) $('sides').hidden = two; };
   $('rival').textContent = agent.name;
   $('start').querySelector('.face').replaceWith(faceOf(agent.name, true));
   form.addEventListener('change', chosen);
@@ -120,13 +124,14 @@ export function makeHud({ title, steps, agent, kinds, on }) {
       $('turn').textContent = words;
     },
     // ongoing: the match that can go on, in a few words, or null. The rest is what was chosen last time.
-    start({ ongoing, against, level, names }) {
+    start({ ongoing, against, level, names, side = 'random' }) {
       $('continue').hidden = !ongoing;
       $('continue').replaceChildren('Continue', make('small', '', ongoing ?? ''));
       $('play').textContent = ongoing ? 'New match' : 'Play';
       $('play').classList.toggle('second', !!ongoing);
       form.elements.against.value = against;
       form.elements.level.value = level;
+      if (sides) form.elements.side.value = side;
       ['one', 'two'].forEach((id, i) => { form.elements[id].value = /^Player \d$/.test(names[i]) ? '' : names[i]; });
       chosen();
       sheet('start');

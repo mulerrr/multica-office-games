@@ -13,6 +13,7 @@ const WANTED = {
   karambol: ['carrom'],
   'tepuk-bola': ['tapfootball'],
   pingpong: ['pingpong'],
+  chess: ['gametable'],
 };
 
 const PEOPLE = ['billiards'];

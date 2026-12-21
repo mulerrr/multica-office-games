@@ -94,10 +94,13 @@ export async function makeStage({ kit, height, size, places, seat, spin, opponen
     canvas, board, people, spare,
     redraw() { dirty = true; },
     gliding: () => gliding,
-    // the place on the playing surface under a point on screen, or null
-    under(x, py) {
+    // the place on the playing surface under a point on screen, or null; lift: on a level that much higher
+    under(x, py, lift = 0) {
       ray.setFromCamera(mark.set((x / innerWidth) * 2 - 1, 1 - (py / innerHeight) * 2), camera);
-      return ray.ray.intersectPlane(flat, spot) && { x: spot.x, z: spot.z };
+      flat.constant = -(y + lift);
+      const hit = ray.ray.intersectPlane(flat, spot);
+      flat.constant = -y;
+      return hit && { x: spot.x, z: spot.z };
     },
     // frame(dt) does the work and returns { view, player, look, near }; it draws only when something changed
     run(frame) {

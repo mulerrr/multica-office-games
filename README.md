@@ -17,6 +17,8 @@ Table Tennis (`pingpong`) is a real-time match against an agent or a coworker on
 The red racket uses the arrow keys and Space or mouse and touch. The blue racket uses A, D and W
 in coworker mode. Use the overview or sit behind either player's racket in coworker mode.
 Match progress is saved between points.
+Chess (`chess`) is played at the office's board-game table against an agent (easy, normal or hard) or a coworker.
+Its rules (`engine.js`) and agent (`search.js`) have no screen, so `npm test` checks them, including perft counts.
 `test-game` is not a game: it tries every message and checks that the rest is shut off.
 
 ## Releasing
