@@ -1,0 +1,13 @@
+/* What chess adds to the looks of billiards (billiards/style.css) and shared/hud.css. */
+.promote { position: fixed; display: flex; gap: 6px; padding: 8px; transform: translate(-50%, -100%); pointer-events: auto; z-index: 5; }
+.promote button { background: var(--cream); color: var(--deep); border-radius: 10px; padding: 8px 12px; font-size: 18px; }
+.promote button:hover, .promote button:focus-visible { filter: brightness(0.92); outline: 3px solid var(--brass); }
+.left .took { font-size: 18px; letter-spacing: -2px; line-height: 1; font-family: 'Segoe UI Symbol', 'Noto Sans Symbols 2', serif; }
+.left i.w { --c: #efe3c4; }
+.left i.b { --c: #2a2925; }
+#resign.sure { background: #b8281c; }
+@media (max-width: 720px) {
+  .promote { gap: 4px; padding: 6px; }
+  .promote button { padding: 7px 9px; font-size: 15px; }
+  .left .took { font-size: 13px; }
+}
