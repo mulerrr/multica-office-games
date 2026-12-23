@@ -6,11 +6,13 @@ import { BASE, BASE_X, HALF, kindOf, PIECE, POCKET, POCKETS, STRIKER } from './b
 const COLOUR = { white: '#f1e5c6', black: '#28231f', queen: '#c8281d', striker: '#e8b04a' }, EDGE = { white: '#d6c69d', black: '#171310', queen: '#8f1710', striker: '#a5701f' };
 const THICK = 0.009;
 
-function painted() {
+// wood: the realistic look's own oak under the paint
+function painted(wood) {
   const size = 1536, c = document.createElement('canvas'), x = c.getContext('2d'), m = size / (2 * HALF), at = (v) => (v + HALF) * m;
   c.width = c.height = size;
   x.fillStyle = '#cf9c58'; x.fillRect(0, 0, size, size);
-  for (let i = 0; i < 420; i++) { // grain
+  if (wood) { x.drawImage(wood, 0, 0, wood.width * 0.6, wood.height * 0.6, 0, 0, size, size); x.globalCompositeOperation = 'multiply'; x.fillStyle = '#ffd9a0'; x.fillRect(0, 0, size, size); x.globalCompositeOperation = 'source-over'; }
+  else for (let i = 0; i < 420; i++) { // grain
     x.strokeStyle = `rgba(${i % 3 ? '120,70,20' : '255,235,190'},${0.02 + Math.random() * 0.05})`; x.lineWidth = 1 + Math.random() * 3;
     const y = Math.random() * size, d = (Math.random() - 0.5) * 26;
     x.beginPath(); x.moveTo(0, y); x.bezierCurveTo(size / 3, y + d, (size * 2) / 3, y - d, size, y + d / 2); x.stroke();
@@ -20,7 +22,7 @@ function painted() {
   for (let side = 0; side < 4; side++) { // the four base lines
     x.save(); x.translate(size / 2, size / 2); x.rotate((side * Math.PI) / 2); x.translate(-size / 2, -size / 2);
     for (const [off, w] of [[STRIKER.r - 0.004, 0.0035], [-(STRIKER.r - 0.004), 0.0015]]) { x.strokeStyle = ink; x.lineWidth = w * m; x.beginPath(); x.moveTo(at(-BASE_X), at(BASE + off)); x.lineTo(at(BASE_X), at(BASE + off)); x.stroke(); }
-    for (const s of [-1, 1]) { ring(s * BASE_X, BASE, STRIKER.r - 0.004, ink, 0.0015, '#cf9c58'); ring(s * BASE_X, BASE, STRIKER.r - 0.008, null, 0, red); }
+    for (const s of [-1, 1]) { ring(s * BASE_X, BASE, STRIKER.r - 0.004, ink, 0.0015, wood ? null : '#cf9c58'); ring(s * BASE_X, BASE, STRIKER.r - 0.008, null, 0, red); }
     // an arrow to each corner
     x.strokeStyle = ink; x.lineWidth = 0.0015 * m; x.beginPath(); x.moveTo(at(0.135), at(0.135)); x.lineTo(at(0.3), at(0.3)); x.stroke();
     x.beginPath(); x.arc(at(0.15), at(0.15), 0.022 * m, Math.PI * 0.55, Math.PI * 1.95); x.stroke();
@@ -50,15 +52,15 @@ function face(kind) { // rings on top of a piece
 }
 
 export function dress(stage) {
-  const { board } = stage;
-  const top = new THREE.Mesh(new THREE.PlaneGeometry(2 * HALF, 2 * HALF).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: painted(), roughness: 0.8, envMapIntensity: 0.6 }));
+  const { board, look } = stage;
+  const top = new THREE.Mesh(new THREE.PlaneGeometry(2 * HALF, 2 * HALF).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: painted(look?.picture('oak')), roughness: look ? 0.32 : 0.8, envMapIntensity: look ? 0.8 : 0.6 }));
   top.position.y = 0.0018; top.receiveShadow = true;
   board.add(top);
   const shapes = new Map(), models = new Map(), falls = new Map();
   for (const [r, kinds] of [[PIECE.r, ['white', 'black', 'queen']], [STRIKER.r, ['striker']]]) {
     const b = 0.0016, edge = [[0, 0], [r - b, 0], [r, b], [r, THICK - b], [r - b, THICK]].map(([x, y]) => new THREE.Vector2(x, y));
     const side = new THREE.LatheGeometry(edge, 36), lid = new THREE.CircleGeometry(r - b, 36).rotateX(-Math.PI / 2).translate(0, THICK, 0);
-    for (const kind of kinds) shapes.set(kind, [side, new THREE.MeshStandardMaterial({ color: EDGE[kind], roughness: 0.6 }), lid, new THREE.MeshStandardMaterial({ map: face(kind), roughness: 0.85, envMapIntensity: 0.5 })]);
+    for (const kind of kinds) shapes.set(kind, [side, new THREE.MeshStandardMaterial({ color: EDGE[kind], roughness: look ? 0.3 : 0.6 }), lid, new THREE.MeshStandardMaterial({ map: face(kind), roughness: look ? 0.35 : 0.85, envMapIntensity: look ? 0.9 : 0.5 })]);
   }
   const ring = new THREE.Mesh(new THREE.RingGeometry(STRIKER.r + 0.003, STRIKER.r + 0.0065, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd27a', transparent: true, opacity: 0.95, toneMapped: false, depthWrite: false }));
   ring.position.y = 0.003; ring.visible = false;

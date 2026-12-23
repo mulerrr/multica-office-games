@@ -1,5 +1,6 @@
-﻿import * as THREE from 'three';
+import * as THREE from 'three';
 import { makeStage } from '../shared/stage.js';
+import { metres, turnedMetres } from '../shared/look.js';
 import { HIT_LINE, clamp } from './rally.js';
 import kit from './assets/room.glb?url';
 
@@ -7,9 +8,9 @@ const HALF_WIDTH = 0.7625, HALF_LENGTH = 1.37;
 const RACKET_Y = 0.19, HIT_Z = HIT_LINE * HALF_LENGTH;
 const COLOURS = ['#d34832', '#519ad0'];
 
-export async function makeCourt({ opponent, watchers }) {
+export async function makeCourt({ opponent, watchers, sent }) {
   const stage = await makeStage({
-    kit, height: 0.76, size: [2.35, 3.65], rotation: Math.PI / 2, opponent, watchers,
+    kit, piece: 'pingpong', sent, height: 0.76, size: [2.35, 3.65], rotation: Math.PI / 2, opponent, watchers,
     places: { rival: [0.35, -1.97], seats: [[1.43, -1.37], [-1.4, -1.35], [1.9, 0.15], [-1.9, 0.25]] },
     seat(player, tall) {
       const side = player ? -1 : 1;
@@ -22,7 +23,9 @@ export async function makeCourt({ opponent, watchers }) {
     spin: () => 0,
   });
 
+  const { look } = stage;
   const material = (color, roughness = 0.57) => new THREE.MeshStandardMaterial({ color, roughness });
+  const worn = (name, tint, more, plain) => (look ? look.material(name, tint, more) : plain);
   const mesh = (geometry, paint, parent) => {
     const object = new THREE.Mesh(geometry, paint);
     parent.add(object);
@@ -36,15 +39,16 @@ export async function makeCourt({ opponent, watchers }) {
   const net = new THREE.BufferGeometry();
   net.setAttribute('position', new THREE.Float32BufferAttribute(cords, 3));
   stage.board.add(new THREE.LineSegments(net, new THREE.LineBasicMaterial({ color: '#ddd1b5' })));
-  mesh(new THREE.BoxGeometry(1.7, 0.012, 0.012), material('#fff1d3'), stage.board).position.y = 0.147;
+  mesh(metres(new THREE.BoxGeometry(1.7, 0.012, 0.012)), worn('cloth', '#fff1d3', { tile: 0.04 }, material('#fff1d3')), stage.board).position.y = 0.147;
 
   const ball = mesh(new THREE.SphereGeometry(0.03, 20, 12), material('#ffcc72', 0.28), stage.board);
   ball.material.emissive.set('#764718');
   ball.material.emissiveIntensity = 0.38;
-  const rim = new THREE.CylinderGeometry(0.118, 0.118, 0.021, 36).rotateX(Math.PI / 2).scale(1, 1.15, 1);
-  const face = new THREE.CylinderGeometry(0.106, 0.106, 0.027, 36).rotateX(Math.PI / 2).scale(1, 1.15, 1);
-  const handle = new THREE.CapsuleGeometry(0.027, 0.094, 4, 10);
-  const wood = material('#ad7544'), edge = material('#4b2819');
+  let rim = new THREE.CylinderGeometry(0.118, 0.118, 0.021, 36).rotateX(Math.PI / 2).scale(1, 1.15, 1);
+  let face = new THREE.CylinderGeometry(0.106, 0.106, 0.027, 36).rotateX(Math.PI / 2).scale(1, 1.15, 1);
+  const handle = turnedMetres(look ? new THREE.CapsuleGeometry(0.027, 0.094, 10, 28) : new THREE.CapsuleGeometry(0.027, 0.094, 4, 10), 0.17, 0.18);
+  const wood = worn('oak', '#e8c49a', { roughness: 0.55 }, material('#ad7544')), edge = worn('walnut', '#ffffff', {}, material('#4b2819'));
+  if (look) { rim = metres(rim, 'y'); face = metres(face, 'y'); }
   const rackets = COLOURS.map((colour, player) => {
     const paddle = new THREE.Group();
     paddle.rotation.set(player ? -0.18 : 0.18, 0, player ? -0.32 : 0.32);
@@ -53,7 +57,7 @@ export async function makeCourt({ opponent, watchers }) {
     stage.board.add(paddle);
     mesh(handle, wood, paddle).position.y = -0.144;
     mesh(rim, edge, paddle);
-    const grip = mesh(face, material(colour), paddle);
+    const grip = mesh(face, worn('rubber', '#ffffff', { color: colour, tile: 0.05, roughness: 0.6 }, material(colour)), paddle);
     grip.material.emissive.set(colour);
     return { paddle, grip };
   });

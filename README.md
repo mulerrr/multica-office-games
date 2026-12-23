@@ -19,6 +19,10 @@ in coworker mode. Use the overview or sit behind either player's racket in cowor
 Match progress is saved between points.
 Chess (`chess`) is played at the office's board-game table against an agent (easy, normal or hard) or a coworker.
 Its rules (`engine.js`) and agent (`search.js`) have no screen, so `npm test` checks them, including perft counts.
+Every game has two looks. The classic one is in its own file. When the office wears its Realistic theme, it
+sends its models, textures and materials with the start message (`shared/look.js`; the office's `src/gameLook.js`),
+and the game builds the same room with them (`billiards/lounge.js`). A game without them, in an older office or by
+itself, looks classic. The bare tables for this come from the office's `blender/realistic_kit.py`.
 `test-game` is not a game: it tries every message and checks that the rest is shut off.
 
 ## Releasing

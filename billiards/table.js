@@ -2,6 +2,7 @@
 // ball always turns where you see it turn. The cloth is at y = 0.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { metres } from '../shared/look.js';
 import { CUSHIONS, DEPTH, HX, HZ, POCKETS, SPOT } from './physics.js';
 
 export const OUT_X = HX + 0.19, OUT_Z = HZ + 0.19; // the wooden frame
@@ -54,11 +55,31 @@ function innerEdge(extra) {
   return { points, arcs };
 }
 
-export function makeTable() {
+// Wood along every rail, meeting at a slant in the corners, whatever triangles the frame is made of.
+function mitred(material, tile) {
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRail;\nvarying vec3 vRailN;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRail = position;\nvRailN = normal;');
+    shader.fragmentShader = shader.fragmentShader.replace('#include <uv_pars_fragment>', `#include <uv_pars_fragment>
+varying vec3 vRail;
+varying vec3 vRailN;
+vec2 railUv() {
+  bool alongX = abs(vRail.z) - ${HZ.toFixed(4)} > abs(vRail.x) - ${HX.toFixed(4)};
+  float across = abs(vRailN.y) > 0.6 ? (alongX ? vRail.z : vRail.x) : vRail.y;
+  return vec2(alongX ? vRail.x : vRail.z, across + (alongX ? 0.0 : 0.37)) / ${tile.toFixed(3)};
+}
+#define vMapUv railUv()
+#define vNormalMapUv railUv()
+#define vRoughnessMapUv railUv()`);
+  };
+  return material;
+}
+
+export function makeTable(look = null) {
   const table = new THREE.Group();
-  const cloth = std(COLORS.cloth, 0.95, { map: weave(), envMapIntensity: 0.4 });
-  const wood = std(COLORS.wood, 0.38), dark = std(COLORS.dark, 0.5);
-  const brass = std(COLORS.brass, 0.28, { metalness: 0.85 }), cream = std(COLORS.cream, 0.4);
+  const cloth = look ? look.material('felt', '#35824f', { tile: 0.055, bump: 0.12, envMapIntensity: 0.4 }) : std(COLORS.cloth, 0.95, { map: weave(), envMapIntensity: 0.4 });
+  const wood = look ? mitred(look.material('walnut', '#d8b8a4', { roughness: 0.85 }), 1.1) : std(COLORS.wood, 0.38), dark = look ? look.material('walnut', '#b8a498') : std(COLORS.dark, 0.5);
+  const grain = (geometry, along) => (look ? metres(geometry, along) : geometry);
+  const brass = look ? look.material('brassy') : std(COLORS.brass, 0.28, { metalness: 0.85 }), cream = std(COLORS.cream, 0.4);
   const hole = new THREE.MeshStandardMaterial({ color: '#0b0908', roughness: 0.9, envMapIntensity: 0.1, side: THREE.DoubleSide });
 
   const bed = new THREE.Shape(path([[-HX - 0.13, -HZ - 0.13], [HX + 0.13, -HZ - 0.13], [HX + 0.13, HZ + 0.13], [-HX - 0.13, HZ + 0.13]]));
@@ -83,7 +104,7 @@ export function makeTable() {
   frame.lineTo(-OUT_X, -OUT_Z + q); frame.quadraticCurveTo(-OUT_X, -OUT_Z, -OUT_X + q, -OUT_Z);
   frame.holes.push(new THREE.Path(path(points)));
   mesh(laid(new THREE.ExtrudeGeometry(frame, { depth: RAIL + 0.068, bevelEnabled: true, bevelSize: 0.01, bevelOffset: -0.01, bevelThickness: 0.01, bevelSegments: 4, curveSegments: 14 })), wood, table, [0, -0.078, 0]);
-  mesh(new RoundedBoxGeometry(2 * OUT_X - 0.06, 0.16, 2 * OUT_Z - 0.06, 3, 0.03), dark, table, [0, -0.19, 0]);
+  mesh(grain(new RoundedBoxGeometry(2 * OUT_X - 0.06, 0.16, 2 * OUT_Z - 0.06, 3, 0.03), 'x'), dark, table, [0, -0.19, 0]);
 
   for (const { p, r, from, to } of arcs) {
     mesh(new THREE.CylinderGeometry(p.r + 0.002, p.r * 0.85, 0.1, 40, 1, true), hole, table, [p.x, -0.052, p.z], false);
@@ -102,6 +123,6 @@ export function makeTable() {
   mesh(laid(new THREE.PlaneGeometry(0.004, 2 * HZ)), chalk, table, [-SPOT, 0.0006, 0], false);
   mesh(laid(new THREE.CircleGeometry(0.006, 20)), chalk, table, [SPOT, 0.0006, 0], false);
 
-  for (const x of [-1.05, 0, 1.05]) for (const z of [-0.55, 0.55]) mesh(new RoundedBoxGeometry(0.16, 0.6, 0.16, 3, 0.03), dark, table, [x, -0.53, z]);
+  for (const x of [-1.05, 0, 1.05]) for (const z of [-0.55, 0.55]) mesh(grain(new RoundedBoxGeometry(0.16, 0.6, 0.16, 3, 0.03), 'y'), dark, table, [x, -0.53, z]);
   return table;
 }

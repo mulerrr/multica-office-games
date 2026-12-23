@@ -29,8 +29,8 @@ export function play(game) {
   const still = game.still ?? flat.still, STEP = game.step ?? flat.STEP, rules = game.rules ?? 1;
   const office = connect(start);
 
-  async function start({ opponent, watchers, save }) {
-    const stage = await makeStage({ ...game.stage, opponent, watchers }), { canvas, people } = stage;
+  async function start({ opponent, watchers, save, look: sent }) {
+    const stage = await makeStage({ ...game.stage, opponent, watchers, sent }), { canvas, people } = stage;
     const pieces = game.dress(stage), aimer = game.aimer?.(stage.board) ?? makeAimer(stage.board, game.width);
     const old = save?.v === SAVE ? save : {};
     let view = old.view === 'top' ? 'top' : 'table', muted = !!old.muted, fits = (old.rules ?? 1) === rules, kept = fits ? old.game ?? null : null;

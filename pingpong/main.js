@@ -31,7 +31,7 @@ const playerName = (player) => local() ? names[player] : player === 0 ? 'You' : 
 const human = (player) => player === 0 || local();
 const playing = () => active && !paused;
 
-const office = connect(async ({ opponent, watchers, save }) => {
+const office = connect(async ({ opponent, watchers, save, look: sent }) => {
   const agent = { ...opponent, name: opponent?.name || rival };
   rival = agent.name;
   if (save?.v === 1 || save?.v === 2) {
@@ -46,7 +46,7 @@ const office = connect(async ({ opponent, watchers, save }) => {
     }
   }
   try {
-    court = await makeCourt({ opponent: agent, watchers });
+    court = await makeCourt({ opponent: agent, watchers, sent });
   } catch (error) {
     console.error(error);
     $('loading').textContent = 'The table could not load.';

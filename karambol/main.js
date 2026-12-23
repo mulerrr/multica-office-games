@@ -19,7 +19,7 @@ const has = (name) => (isYou(name) ? 'have' : 'has');
 play({
   title: 'Karambol', steps, Thinker, choose, dress, newMatch,
   stage: {
-    kit, height: 0.7255, size: [0.96, 0.96],
+    kit, piece: 'carrom', height: 0.7255, size: [0.96, 0.96],
     places: { rival: [0, -0.95], seats: [[1.35, -0.75], [-1.3, -0.95], [1.55, 0.25], [-1.6, 0.1]] },
     seat(player, tall, watch) {
       const s = player === 0 ? 1 : -1;

@@ -1,21 +1,23 @@
 // The cue, the aiming lines, and the rings that mark a pocket or the cue ball in hand.
 import * as THREE from 'three';
 import { DEPTH, HX, HZ, POCKETS, R, trace } from './physics.js';
+import { turnedMetres } from '../shared/look.js';
 import { COLORS, mesh, RAIL } from './table.js';
 
 const LENGTH = 1.45, UP = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3();
 export const FLAT = 0.07; // how steep the cue always is
 
-export function makeCue(scene) {
+export function makeCue(scene, look = null) {
   const cue = new THREE.Group(); // lies along -y from its tip
   const std = (color, roughness, more) => new THREE.MeshStandardMaterial({ color, roughness, ...more });
-  const brass = std(COLORS.brass, 0.28, { metalness: 0.85 });
+  const brass = look ? look.material('brassy') : std(COLORS.brass, 0.28, { metalness: 0.85 });
+  const wood = (name, tint, color) => (look ? look.material(name, tint, { roughness: 0.32 }) : std(color, 0.35));
   let at = 0;
   for (const [r0, r1, long, material] of [
-    [0.0058, 0.006, 0.01, std('#3f78b5', 0.9)], [0.006, 0.0062, 0.022, std('#fbf6e6', 0.35)], [0.0062, 0.0105, 0.72, std('#d9a767', 0.35)],
-    [0.0107, 0.0109, 0.012, brass], [0.0109, 0.0135, 0.3, std('#8e2a1c', 0.4)], [0.0136, 0.0137, 0.012, brass], [0.0137, 0.015, 0.374, std('#3a1c0e', 0.35)],
+    [0.0058, 0.006, 0.01, std('#3f78b5', 0.9)], [0.006, 0.0062, 0.022, std('#fbf6e6', 0.35)], [0.0062, 0.0105, 0.72, wood('oak', '#ffe9c4', '#d9a767')],
+    [0.0107, 0.0109, 0.012, brass], [0.0109, 0.0135, 0.3, look ? look.material('hide', '#b0564a') : std('#8e2a1c', 0.4)], [0.0136, 0.0137, 0.012, brass], [0.0137, 0.015, 0.374, wood('walnut', '#8a7468', '#3a1c0e')],
   ]) {
-    mesh(new THREE.CylinderGeometry(r0, r1, long, 28), material, cue, [0, -at - long / 2, 0]);
+    mesh(turnedMetres(new THREE.CylinderGeometry(r0, r1, long, 28), 0.09, long), material, cue, [0, -at - long / 2, 0]);
     at += long;
   }
   scene.add(cue);
@@ -37,8 +39,8 @@ export function liftOf(world, c, dx, dz) {
   return Math.min(lift, 0.6);
 }
 
-export function makeAim(scene) {
-  const cue = makeCue(scene);
+export function makeAim(scene, look) {
+  const cue = makeCue(scene, look);
   const paint = (opacity) => new THREE.MeshBasicMaterial({ color: COLORS.cream, transparent: true, opacity, depthWrite: false, toneMapped: false });
   const flat = (geometry, material, y) => mesh(geometry.rotateX(-Math.PI / 2), material, scene, [0, y, 0], false);
   const lines = [0.75, 0.75, 0.45].map((opacity) => flat(new THREE.PlaneGeometry(1, 1), paint(opacity), 0.002));

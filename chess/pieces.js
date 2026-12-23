@@ -2,6 +2,8 @@
 // The board and its squares come from the office (blender/office_template.py, game_table): squares of
 // 0.06 m, a1 at x -0.21, z +0.21 here (white on +z, side 0). The group turns by π when black is on side 0.
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { metres, turnedMetres } from '../shared/look.js';
 
 export const SQUARE = 0.06;
 const at = (i) => (i - 3.5) * SQUARE;
@@ -19,14 +21,29 @@ const SHAPES = {
   q: [[0.02, 0], [0.02, 0.006], [0.013, 0.01], [0.008, 0.045], [0.014, 0.05], [0.012, 0.058]],
   k: [[0.021, 0], [0.021, 0.006], [0.014, 0.01], [0.008, 0.048], [0.014, 0.053], [0.011, 0.06]],
 };
+// Finer ones for the realistic look, as tall as the plain ones: turned wood with collars and rims.
+const base = (r) => [[r - 0.001, 0], [r, 0.001], [r, 0.004], [r - 0.002, 0.0055], [r - 0.0035, 0.006], [r - 0.003, 0.0075], [r - 0.005, 0.009], [r - 0.0075, 0.0115]];
+const collar = (r, y) => [[r - 0.0035, y - 0.0012], [r, y - 0.0004], [r, y + 0.0006], [r - 0.003, y + 0.0014]];
+const TURNED = {
+  p: [...base(0.019), [0.0075, 0.016], [0.006, 0.0215], ...collar(0.0105, 0.0235), [0.005, 0.0258], [0.0085, 0.0285], [0.0096, 0.0318], [0.0085, 0.0355], [0.005, 0.0388], [0, 0.04]],
+  r: [...base(0.019), [0.0105, 0.018], [0.0095, 0.03], ...collar(0.0135, 0.0325), [0.0105, 0.0355], [0.0135, 0.0375], [0.014, 0.0385], [0.014, 0.0455], [0.0135, 0.046], [0.0095, 0.046], [0.0092, 0.0425], [0, 0.0425]],
+  n: [...base(0.019), [0.0125, 0.0135], [0.0125, 0.0155], [0, 0.016]],
+  b: [...base(0.019), [0.0085, 0.017], [0.0065, 0.031], ...collar(0.0115, 0.0345), [0.005, 0.0375], [0.0075, 0.0405], [0.009, 0.045], [0.0082, 0.05], [0.0045, 0.0555], [0.0022, 0.0575], [0.003, 0.0592], [0.0026, 0.0612], [0, 0.062]],
+  q: [...base(0.02), [0.0095, 0.018], [0.0068, 0.038], [0.007, 0.042], ...collar(0.013, 0.0455), [0.0075, 0.0482], [0.0095, 0.053], [0.0135, 0.0595], [0.0125, 0.0605], [0.0095, 0.0592], [0.006, 0.062], [0.003, 0.0635], [0.0036, 0.0655], [0.003, 0.0685], [0, 0.0695]],
+  k: [...base(0.021), [0.0105, 0.018], [0.0075, 0.041], [0.0078, 0.045], ...collar(0.0135, 0.0485), [0.008, 0.0512], [0.0095, 0.0555], [0.0125, 0.0605], [0.0115, 0.0618], [0.005, 0.0645], [0, 0.065]],
+};
+// a horse's head from the side, looking to +x
+const HORSE = [[-0.0105, 0], [-0.0112, 0.008], [-0.0098, 0.017], [-0.006, 0.0245], [-0.0022, 0.0285], [-0.0012, 0.0325], [0.0012, 0.0292], [0.0052, 0.0262], [0.0098, 0.0205], [0.0135, 0.0165], [0.0142, 0.0138], [0.0125, 0.0118], [0.0098, 0.0122], [0.0072, 0.014], [0.0036, 0.0142], [0.0052, 0.0095], [0.0085, 0.0048], [0.0095, 0]];
 const MATERIAL = {
   w: new THREE.MeshStandardMaterial({ color: '#efe3c4', roughness: 0.55 }),
   b: new THREE.MeshStandardMaterial({ color: '#2a2925', roughness: 0.45, metalness: 0.25 }),
 };
+let turnedWood = null; // { w, b } in the realistic look
 const geometry = new Map();
 const shape = (id, make) => { if (!geometry.has(id)) geometry.set(id, make()); return geometry.get(id); };
 
 function model(p) {
+  if (turnedWood) return turnedModel(p);
   const kind = p.toLowerCase(), colour = p === kind ? 'b' : 'w', m = MATERIAL[colour], g = new THREE.Group();
   const part = (geo, x, y, z, rx = 0, sy = 1) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.x = rx; o.scale.y = sy; o.castShadow = true; g.add(o); };
   const ball = (r) => shape(`ball${r}`, () => new THREE.SphereGeometry(r, 14, 10));
@@ -42,7 +59,25 @@ function model(p) {
   return g;
 }
 
+function turnedModel(p) {
+  const kind = p.toLowerCase(), colour = p === kind ? 'b' : 'w', g = new THREE.Group();
+  const part = (geo, x, y, z) => { const o = new THREE.Mesh(geo, turnedWood[colour]); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; g.add(o); };
+  part(shape(`turned ${kind}`, () => turnedMetres(new THREE.LatheGeometry(TURNED[kind].map(([r, y]) => new THREE.Vector2(r, y)), 40), 0.09, 0.07)), 0, 0, 0);
+  if (kind === 'r') for (let i = 0; i < 6; i++) { // battlements
+    const a = (i * Math.PI) / 3;
+    part(shape(`merlon${i}`, () => metres(new THREE.CylinderGeometry(0.0138, 0.0138, 0.0035, 8, 1, false, a, 0.68), 'y')), 0, 0.0472, 0);
+  }
+  if (kind === 'k') { part(shape('cross up', () => metres(new RoundedBoxGeometry(0.0036, 0.0135, 0.0032, 3, 0.0008), 'y')), 0, 0.071, 0); part(shape('cross', () => metres(new RoundedBoxGeometry(0.0105, 0.0036, 0.0032, 3, 0.0008))), 0, 0.0722, 0); }
+  if (kind === 'n') part(shape('horse', () => {
+    const outline = new THREE.Shape(new THREE.SplineCurve(HORSE.map(([x, y]) => new THREE.Vector2(x, y))).getPoints(70));
+    return metres(new THREE.ExtrudeGeometry(outline, { depth: 0.008, bevelEnabled: true, bevelThickness: 0.0028, bevelSize: 0.0022, bevelOffset: -0.0022, bevelSegments: 5 }).translate(0, 0, -0.004).rotateY(Math.PI / 2 - 0.6), 'y');
+  }), 0, 0.0145, 0); // turned a little, so its player sees a horse and not an edge
+  if (colour === 'b') g.rotation.y = Math.PI;
+  return g;
+}
+
 export function makePieces(stage) {
+  if (stage.look) turnedWood = { w: stage.look.material('oak', '#ffffff', { color: new THREE.Color(2, 2.3, 2.7), tile: 0.5, roughness: 0.42, bump: 0.12 }), b: stage.look.material('walnut', '#a08c80', { tile: 0.4, roughness: 0.4, bump: 0.12 }) };
   const top = new THREE.Group(), men = new THREE.Group(), marks = new THREE.Group(), aside = new THREE.Group();
   top.add(marks, men, aside);
   stage.board.add(top);
