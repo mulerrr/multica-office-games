@@ -15,7 +15,7 @@ const standing = (match) => P.getReady(P.newWorld(), match);
 play({
   title: 'Tepuk Bola', rules: 2, steps, Thinker, choose, dress, newMatch, aimer: makeAimer,
   stage: {
-    kit, height: 0.8005, size: [1.26, 0.8],
+    kit, piece: 'tapfootball', height: 0.8005, size: [1.26, 0.8],
     places: { rival: [1.1, 0], seats: [[0.5, -1.05], [-0.45, -1.1], [1.6, -0.9], [-1.5, -0.8]] },
     // behind and above the kicker, looking where its side plays to
     seat(player, tall, watch, { x, z, angle }) {

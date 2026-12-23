@@ -32,9 +32,10 @@ DOES.flick = (t) => { const k = Math.min(1, t * 3), hit = t > 0.95 && t < 1.15 ?
 const LONG = { flick: 1.6, clap: 1.9, oh: 1.6, cheer: 5, sad: 5, tap: 1.2 };
 
 // places: where the opponent waits and the others stand, at another table than this one
-export async function loadPeople(scene, places = { rival: [0.55, -1.45], seats: SEATS }) {
-  const { scene: all } = await new GLTFLoader().parseAsync(await bytesOf(url), '');
-  const models = new Map(), paint = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.8 });
+export async function loadPeople(scene, places, look = null) {
+  places ??= { rival: [0.55, -1.45], seats: SEATS };
+  const all = look?.people ?? (await new GLTFLoader().parseAsync(await bytesOf(url), '')).scene;
+  const models = new Map(), paint = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: !look, roughness: look ? 0.7 : 0.8 });
   for (const rig of [...all.children]) models.set(rig.userData.name.replace(/^char_|_rig$/g, ''), rig);
 
   // ---- one person
@@ -117,7 +118,7 @@ export async function loadPeople(scene, places = { rival: [0.55, -1.45], seats: 
     return p;
   }
 
-  const cue = makeCue(scene), shot = { position: vec(), quaternion: new THREE.Quaternion() };
+  const cue = makeCue(scene, look), shot = { position: vec(), quaternion: new THREE.Quaternion() };
   cue.visible = false;
   let rival = null, watchers = [], plays = false;
   let stand = null, hold = 0; // the place for the shot; how far the cue is from upright (0) to aimed (1)

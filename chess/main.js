@@ -25,7 +25,7 @@ const GLYPH = { p: '♟', n: '♞', b: '♝', r: '♜', q: '♛' };
 const PROMOTE = [['q', 'Queen'], ['r', 'Rook'], ['b', 'Bishop'], ['n', 'Knight']];
 
 const STAGE = {
-  kit, height: 0.772, size: [0.62, 0.56],
+  kit, piece: 'gametable', height: 0.772, size: [0.62, 0.56],
   places: { rival: [0, -0.9], seats: [[1.15, -0.6], [-1.15, -0.6], [1.25, 0.45], [-1.25, 0.45]] },
   seat(side, tall) {
     const s = side === 0 ? 1 : -1;
@@ -36,8 +36,8 @@ const STAGE = {
 
 const office = connect(start);
 
-async function start({ opponent, watchers, save }) {
-  const stage = await makeStage({ ...STAGE, opponent, watchers }), { canvas, people } = stage;
+async function start({ opponent, watchers, save, look: sent }) {
+  const stage = await makeStage({ ...STAGE, opponent, watchers, sent }), { canvas, people } = stage;
   const pieces = makePieces(stage);
   const old = save?.v === SAVE ? save : {};
   let view = old.view === 'top' ? 'top' : 'table', muted = !!old.muted, seen = !!old.seen;

@@ -4,6 +4,7 @@ import '@fontsource/lilita-one/latin-400.css';
 import './style.css';
 import * as THREE from 'three';
 import { connect } from '../shared/office.js';
+import { makeLook } from '../shared/look.js';
 import * as P from './physics.js';
 import { afterShot, cleared, newMatch, targets } from './rules.js';
 import { makeTable } from './table.js';
@@ -26,7 +27,7 @@ const powerOf = (speed) => Math.max(0, Math.min(1, (speed - 0.25) / (P.MAX_SPEED
 const ease = (t) => { const k = Math.max(0, Math.min(1, t)); return k * k * (3 - 2 * k); };
 const office = connect(start);
 
-async function start({ opponent, watchers, save }) {
+async function start({ opponent, watchers, save, look: sent }) {
   const canvas = document.getElementById('table');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -35,10 +36,11 @@ async function start({ opponent, watchers, save }) {
   renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(46, 1, 0.02, 30);
   await document.fonts.load('40px "Lilita One"'); // the balls' numbers are painted with it
-  const lamps = await makeRoom(renderer, scene);
-  scene.add(makeTable());
-  const balls = makeBalls(scene), aimer = makeAim(scene), views = makeViews(camera);
-  const people = await loadPeople(scene);
+  const wear = await makeLook(sent, renderer); // the realistic look, or null
+  const lamps = await makeRoom(renderer, scene, wear);
+  scene.add(makeTable(wear));
+  const balls = makeBalls(scene), aimer = makeAim(scene, wear), views = makeViews(camera);
+  const people = await loadPeople(scene, undefined, wear);
   const known = (id) => people.names.includes(id), someone = [...people.names].sort(() => Math.random() - 0.5);
   const rival = known(opponent.character) ? opponent.character : someone[0];
   people.cast(rival, [...new Set(watchers?.filter(known) ?? someone)].filter((id) => id !== rival)); // an older office names nobody
@@ -399,7 +401,7 @@ async function start({ opponent, watchers, save }) {
     else if (!paused && mode === 'roll' && P.still(world)) finish();
 
     const c = cue(), want = looking();
-    if (people.update(dt, { look: c.on ? c : { x: 0, z: 0 }, eye: camera.position, away: want === 'top' })) dirty = true;
+    if (people.update(dt, { look: c.on ? c : { x: 0, z: 0 }, eye: camera.position, away: want === 'top' })) { dirty = true; if (lamps.sun) lamps.sun.shadow.needsUpdate = true; }
     busy = dirty || gliding;
     if (!busy) return;
     dirty = false;

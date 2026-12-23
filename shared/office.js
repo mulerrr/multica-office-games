@@ -3,14 +3,14 @@
 const PROTOCOL = 1;
 const inOffice = window.parent !== window;
 
-// onStart({ opponent: { name, portrait, character }, watchers, save }) runs once the office is ready.
+// onStart({ opponent: { name, portrait, character }, watchers, save, look }) runs once the office is ready.
 // character and watchers are looks: names of people in the office's characters.glb. An older office
-// does not send them.
+// does not send them. look: the realistic theme (look.js), when the office wears it.
 // Esc closes the game; call exit() for a button that does the same.
 export function connect(onStart) {
   const say = inOffice ? (m) => window.parent.postMessage(m, '*') : pretend;
   let started = false;
-  const start = ({ opponent, watchers, save }) => { if (!started) { started = true; onStart({ opponent, watchers, save }); } };
+  const start = ({ opponent, watchers, save, look }) => { if (!started) { started = true; onStart({ opponent, watchers, save, look }); } };
   window.addEventListener('message', (e) => { if (inOffice && e.source === window.parent && e.data?.type === 'start') start(e.data); });
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape') say({ type: 'exit' }); });
   say({ type: 'ready', protocol: PROTOCOL });

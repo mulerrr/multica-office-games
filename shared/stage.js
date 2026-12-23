@@ -2,6 +2,7 @@
 // small table. The room and the people are the ones made for billiards.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { makeLook } from './look.js';
 import { bytesOf } from '../billiards/bytes.js';
 import { loadPeople } from '../billiards/people.js';
 import { makeRoom } from '../billiards/room.js';
@@ -10,10 +11,10 @@ import { FLOOR } from '../billiards/table.js';
 const TOP_FOV = 24, GLIDE = 0.55;
 const ease = (t) => t * t * (3 - 2 * t);
 
-// kit: address of the model; height: the playing surface above the floor; size: [x, z] to fit in the top
+// kit: address of the model; piece: its name among the office's realistic tables; sent: that look, if any; height: the playing surface above the floor; size: [x, z] to fit in the top
 // view; places: where people stand; seat(player, tall, watch): { eye, at, fov } of the tilted view, lower to watch the agent, in the
 // surface's own measure, and near: { x, z, angle } when the game lets the camera follow (frame's near); spin(player, tall): how far the top view is turned.
-export async function makeStage({ kit, height, size, places, seat, spin, opponent, watchers, rotation = 0 }) {
+export async function makeStage({ kit, piece, sent, height, size, places, seat, spin, opponent, watchers, rotation = 0 }) {
   const canvas = document.getElementById('table');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -22,21 +23,23 @@ export async function makeStage({ kit, height, size, places, seat, spin, opponen
   renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(46, 1, 0.02, 30), y = FLOOR + height;
   await document.fonts.load('40px "Lilita One"'); // numbers are painted with it
-  const lamps = await makeRoom(renderer, scene);
+  const look = await makeLook(sent, renderer); // or null: the classic look
+  const lamps = await makeRoom(renderer, scene, look);
 
   // The table as it stands in the office. Its loose pieces are only for there; the game has its own.
-  const model = (await new GLTFLoader().parseAsync(await bytesOf(kit), '')).scene.children[0], loose = [];
+  const model = look?.table(piece) ?? (await new GLTFLoader().parseAsync(await bytesOf(kit), '')).scene.children[0], loose = [];
   model.position.set(0, FLOOR, 0);
   model.rotation.y += rotation;
   model.traverse((o) => { if (o.name.startsWith('loose')) loose.push(o); if (o.isMesh) o.castShadow = o.receiveShadow = true; });
   const spare = loose.filter((o) => !o.parent.name.startsWith('loose'));
   for (const o of spare) o.removeFromParent();
+  if (look && piece === 'tapfootball') spare.push(...look.shirts());
   scene.add(model);
   const board = new THREE.Group(); // y = 0 is the playing surface
   board.position.y = y;
   scene.add(board);
 
-  const people = await loadPeople(scene, places), known = (id) => people.names.includes(id), someone = [...people.names].sort(() => Math.random() - 0.5);
+  const people = await loadPeople(scene, places, look), known = (id) => people.names.includes(id), someone = [...people.names].sort(() => Math.random() - 0.5);
   const rival = known(opponent.character) ? opponent.character : someone[0];
   people.cast(rival, [...new Set(watchers?.filter(known) ?? someone)].filter((id) => id !== rival)); // an older office names nobody
   people.playing(false);
@@ -91,7 +94,7 @@ export async function makeStage({ kit, height, size, places, seat, spin, opponen
 
   const ray = new THREE.Raycaster(), mark = new THREE.Vector2(), flat = new THREE.Plane(new THREE.Vector3(0, 1, 0), -y), spot = new THREE.Vector3();
   return {
-    canvas, board, people, spare,
+    canvas, board, people, spare, look,
     redraw() { dirty = true; },
     gliding: () => gliding,
     // the place on the playing surface under a point on screen, or null; lift: on a level that much higher
@@ -112,7 +115,7 @@ export async function makeStage({ kit, height, size, places, seat, spin, opponen
         if (busy && passed < 250) pace(passed);
         const { view, player, look, near } = frame(dt);
         gliding = glide(dt, view, player, near);
-        if (people.update(dt, { look, eye: camera.position, away: view === 'top' })) dirty = true;
+        if (people.update(dt, { look, eye: camera.position, away: view === 'top' })) { dirty = true; if (lamps.sun) lamps.sun.shadow.needsUpdate = true; }
         busy = dirty || gliding;
         if (!busy) return;
         dirty = false;

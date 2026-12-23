@@ -4,9 +4,22 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import url from './assets/room.glb?url';
 import { bytesOf } from './bytes.js';
+import { makeLounge } from './lounge.js';
 import { COLORS, FLOOR, mesh } from './table.js';
 
 const PI = Math.PI, X = 3.9, Z = 3.5, H = 4.2;
+
+// the furniture, for either look: put(piece, x, z, turned)
+function arrange(put) {
+  // far end, where the first shot looks
+  put('sofa', X - 0.6, -0.1, -PI / 2); put('landscape', X - 0.02, -0.1, -PI / 2); put('dartboard', X - 0.03, -1.8, -PI / 2);
+  put('plant', X - 0.5, 1.9); put('plant', X - 0.5, -2.8); put('portrait', X - 0.02, 1.9, -PI / 2);
+  // near end
+  put('loveseat', -X + 0.6, 0.9, PI / 2); put('shelf', -X + 0.3, -1.2, PI / 2); put('plant', -X + 0.5, 2.6); put('clock', -X + 0.03, 0.9, PI / 2);
+  // the long sides
+  put('arcade_0', -1.9, -Z + 0.5); put('arcade_1', -0.9, -Z + 0.5); put('window', 1.2, -Z + 0.02); put('stool', 0.4, -Z + 0.6); put('armchair', 2.2, -Z + 0.7);
+  put('chalkboard', 1.5, Z - 0.5, PI); put('window', -1.2, Z - 0.02, PI); put('armchair', -0.4, Z - 0.7, PI); put('plant', -2.2, Z - 0.5);
+}
 
 function planks() {
   const c = document.createElement('canvas');
@@ -28,7 +41,7 @@ function planks() {
   return t;
 }
 
-export async function makeRoom(renderer, scene) {
+async function classicRoom(renderer, scene) {
   scene.background = new THREE.Color('#1c0f08');
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.03).texture;
@@ -66,14 +79,12 @@ export async function makeRoom(renderer, scene) {
     place.traverse((m) => { if (m.isMesh) m.receiveShadow = true; });
     room.add(place);
   };
-  // far end, where the first shot looks
-  put('sofa', X - 0.6, -0.1, -PI / 2); put('landscape', X - 0.02, -0.1, -PI / 2); put('dartboard', X - 0.03, -1.8, -PI / 2);
-  put('plant', X - 0.5, 1.9); put('plant', X - 0.5, -2.8); put('portrait', X - 0.02, 1.9, -PI / 2);
-  // near end
-  put('loveseat', -X + 0.6, 0.9, PI / 2); put('shelf', -X + 0.3, -1.2, PI / 2); put('plant', -X + 0.5, 2.6); put('clock', -X + 0.03, 0.9, PI / 2);
-  // the long sides
-  put('arcade_0', -1.9, -Z + 0.5); put('arcade_1', -0.9, -Z + 0.5); put('window', 1.2, -Z + 0.02); put('stool', 0.4, -Z + 0.6); put('armchair', 2.2, -Z + 0.7);
-  put('chalkboard', 1.5, Z - 0.5, PI); put('window', -1.2, Z - 0.02, PI); put('armchair', -0.4, Z - 0.7, PI); put('plant', -2.2, Z - 0.5);
+  arrange(put);
+}
+
+export async function makeRoom(renderer, scene, look = null) {
+  const sun = look ? makeLounge(renderer, scene, look, { X, Z, FLOOR, arrange }) : null;
+  if (!look) await classicRoom(renderer, scene);
 
   scene.add(new THREE.HemisphereLight('#ffe6c4', '#5a3018', 0.5));
   const lamp = (x, y, z, power, angle, soft, target) => {
@@ -98,5 +109,6 @@ export async function makeRoom(renderer, scene) {
   lamp(-1.2, 2.4, 0, 22, 0.9, 0.8, [-3.2, -0.2, 0]);
   lamp(0, 2.4, -0.9, 20, 1, 0.8, [0, -0.2, -2.9]);
   lamp(0, 2.4, 0.9, 20, 1, 0.8, [0, -0.2, 2.9]);
+  lamps.sun = sun; // realistic only: its shadows are drawn when asked for
   return lamps;
 }
